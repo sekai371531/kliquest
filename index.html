@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>КЛИКВЕСТ // НУЛЕВОЙ ЧАС</title>
+  <style>
+    :root {
+      --bg-space: #03050a;
+      --bg-panel: rgba(8, 14, 26, 0.92);
+      --hud-lime: #7cff01;
+      --hud-cyan: #4deeea;
+      --hud-orange: #ff9e00;
+      --hud-red: #ff2a55;
+      --hud-white: #f0f6fc;
+      --hud-muted: #7a8fa6;
+      --font-mono: 'Courier New', Courier, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-space);
+      color: var(--hud-white);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 12px;
+      background-image:
+        radial-gradient(1px 1px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(1px 1px at 90px 140px, var(--hud-cyan), rgba(0,0,0,0)),
+        radial-gradient(1.5px 1.5px at 210px 70px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(1px 1px at 320px 210px, var(--hud-orange), rgba(0,0,0,0)),
+        linear-gradient(rgba(77, 238, 234, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(77, 238, 234, 0.04) 1px, transparent 1px);
+      background-size: 380px 380px, 380px 380px, 380px 380px, 380px 380px, 36px 36px, 36px 36px;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14),
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .hud-wrapper {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 1;
+    }
+
+    .hud-frame {
+      background: var(--bg-panel);
+      border: 1px solid rgba(77, 238, 234, 0.35);
+      padding: 18px;
+      position: relative;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.85);
+    }
+
+    .hud-frame::before, .hud-frame::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: var(--hud-white);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .hud-frame::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+    .hud-frame::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid rgba(77, 238, 234, 0.3);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--hud-orange);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .mission-title {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--hud-lime);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-shadow: 0 0 12px rgba(124, 255, 1, 0.45);
+      line-height: 1.1;
+    }
+
+    .sub-status {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--hud-cyan);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    .radar-box {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 1.5px solid var(--hud-cyan);
+      position: relative;
+      flex-shrink: 0;
+      background: radial-gradient(circle, rgba(77,238,234,0.12) 0%, transparent 70%);
+      overflow: hidden;
+    }
+
+    .radar-box::before {
+      content: "";
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 1px dashed rgba(77, 238, 234, 0.45);
+    }
+
+    .radar-sweep {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 50%; height: 2px;
+      background: linear-gradient(90deg, var(--hud-lime), transparent);
+      transform-origin: left center;
+      animation: spinRadar 3.5s linear infinite;
+    }
+
+    @keyframes spinRadar { 100% { transform: rotate(360deg); } }
+
+    .status-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .timer-pill {
+      color: var(--hud-orange);
+      border: 1px solid var(--hud-orange);
+      padding: 4px 10px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    .sound-toggle {
+      background: transparent;
+      border: 1px solid var(--hud-cyan);
+      color: var(--hud-cyan);
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    h2 {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: var(--hud-cyan);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+
+    .act-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--hud-orange);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    p {
+      font-size: 15px;
+      color: var(--hud-white);
+      margin-bottom: 12px;
+    }
+
+    .muted { color: var(--hud-muted); font-size: 13px; }
+
+    label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--hud-cyan);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+      margin-top: 10px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      background: rgba(2, 4, 8, 0.9);
+      border: 1px solid var(--hud-cyan);
+      color: var(--hud-lime);
+      padding: 13px;
+      font-size: 17px;
+      font-family: var(--font-mono);
+      margin-bottom: 12px;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--hud-lime);
+      box-shadow: 0 0 12px rgba(124, 255, 1, 0.35);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      background: rgba(124, 255, 1, 0.15);
+      border: 1.5px solid var(--hud-lime);
+      color: var(--hud-lime);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: all 0.15s;
+    }
+
+    .btn:active { transform: scale(0.98); background: var(--hud-lime); color: #000; }
+
+    .btn.cyan {
+      background: rgba(77, 238, 234, 0.12);
+      border-color: var(--hud-cyan);
+      color: var(--hud-cyan);
+    }
+
+    .btn.orange {
+      background: rgba(255, 158, 0, 0.14);
+      border-color: var(--hud-orange);
+      color: var(--hud-orange);
+    }
+
+    .error-msg {
+      color: var(--hud-red);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    /* Фото-слоты конструктора */
+    .photo-slot {
+      border: 1px dashed rgba(77, 238, 234, 0.45);
+      padding: 12px;
+      margin-bottom: 12px;
+      background: rgba(3, 7, 14, 0.7);
+    }
+
+    .photo-slot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--hud-orange);
+    }
+
+    input[type="file"] {
+      width: 100%;
+      color: var(--hud-white);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .preview-thumb {
+      max-width: 100%;
+      max-height: 150px;
+      margin-top: 8px;
+      border: 1px solid var(--hud-cyan);
+      display: none;
+    }
+
+    /* Спутниковый сканер в игре */
+    .sat-cam {
+      border: 1px solid var(--hud-cyan);
+      background: #010306;
+      padding: 10px;
+      margin: 12px 0;
+      position: relative;
+    }
+
+    .sat-header {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--hud-lime);
+      margin-bottom: 8px;
+    }
+
+    .sat-img {
+      width: 100%;
+      max-height: 340px;
+      object-fit: contain;
+      display: block;
+      border: 1px solid rgba(77, 238, 234, 0.3);
+    }
+
+    .sat-empty {
+      padding: 36px 16px;
+      text-align: center;
+      font-family: var(--font-mono);
+      color: var(--hud-orange);
+      border: 1px dashed var(--hud-orange);
+      font-size: 13px;
+    }
+
+    /* Матрица импульсов 5x5 */
+    .seq-bar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--hud-orange);
+      background: rgba(255, 158, 0, 0.06);
+      margin-bottom: 12px;
+    }
+
+    .seq-node {
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--hud-muted);
+      color: var(--hud-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+
+    .seq-node.done {
+      border-color: var(--hud-lime);
+      color: var(--hud-lime);
+      background: rgba(124, 255, 1, 0.15);
+    }
+
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .m-cell {
+      aspect-ratio: 1;
+      background: rgba(2, 5, 10, 0.9);
+      border: 1px solid rgba(77, 238, 234, 0.35);
+      color: var(--hud-cyan);
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .m-cell.active {
+      border-color: var(--hud-orange);
+      background: rgba(255, 158, 0, 0.14);
+      color: var(--hud-orange);
+    }
+
+    /* Дешифратор сигнала */
+    .cipher-screen {
+      background: #010306;
+      border: 1px solid var(--hud-lime);
+      padding: 14px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 24px;
+      letter-spacing: 6px;
+      color: var(--hud-lime);
+      margin-bottom: 12px;
+    }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .legend-item {
+      border: 1px solid rgba(77, 238, 234, 0.4);
+      padding: 8px 4px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      background: rgba(4, 9, 18, 0.8);
+    }
+
+    .legend-item span {
+      color: var(--hud-orange);
+      font-weight: bold;
+    }
+
+    /* Тест Тьюринга */
+    .turing-card {
+      border: 1px solid var(--hud-cyan);
+      background: rgba(3, 8, 16, 0.9);
+      padding: 14px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .turing-card:hover {
+      border-color: var(--hud-lime);
+      background: rgba(124, 255, 1, 0.06);
+    }
+
+    .turing-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--hud-orange);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    /* Хронология */
+    .tl-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tl-row {
+      border: 1px solid rgba(77, 238, 234, 0.45);
+      background: rgba(3, 7, 14, 0.9);
+      padding: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .tl-btns { display: flex; flex-direction: column; gap: 4px; }
+    .mini-arrow {
+      background: transparent;
+      border: 1px solid var(--hud-cyan);
+      color: var(--hud-cyan);
+      padding: 4px 10px;
+      cursor: pointer;
+      font-family: var(--font-mono);
+    }
+
+    /* Телеметрия ИИ внизу */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .bar-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      margin-top: 4px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--hud-orange);
+      transition: width 0.4s;
+    }
+
+    .share-box {
+      border: 1px solid var(--hud-lime);
+      background: #010306;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--hud-lime);
+      word-break: break-all;
+      margin-top: 10px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Стили для печати PDF */
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0; }
+      body::after, .hud-wrapper { display: none !important; }
+      #printArea { display: block !important; width: 100%; }
+      .p-guide { border: 2px solid #000; padding: 12px; margin-bottom: 16px; page-break-inside: avoid; }
+      .p-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+      .p-table th, .p-table td { border: 1px solid #000; padding: 6px; text-align: left; font-family: monospace; font-size: 12px; }
+      .p-thumb { max-width: 110px; max-height: 75px; display: block; }
+      .p-card {
+        border: 2px dashed #000;
+        padding: 14px;
+        margin-bottom: 14px;
+        page-break-inside: avoid;
+        font-family: monospace;
+      }
+      .p-card-top {
+        background: #000;
+        color: #fff;
+        padding: 6px 10px;
+        display: flex;
+        justify-content: space-between;
+        font-weight: bold;
+        font-size: 12px;
+      }
+      .p-code-box {
+        font-size: 28px;
+        font-weight: 900;
+        letter-spacing: 6px;
+        border: 2px solid #000;
+        padding: 8px 16px;
+        display: inline-block;
+        margin: 10px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="hud-wrapper">
+  <!-- ШАПКА -->
+  <div class="hud-frame">
+    <div class="top-bar">
+      <div>
+        <div class="brand-tag" id="brandHeader">КЛИКВЕСТ // СПУТНИКОВЫЙ ТЕРМИНАЛ</div>
+        <div class="mission-title" id="titleHeader">НУЛЕВОЙ ЧАС</div>
+        <div class="sub-status" id="subHeader">ТРЕБУЕТСЯ АВТОРИЗАЦИЯ ОРГАНИЗАТОРА</div>
+      </div>
+      <div class="radar-box"><div class="radar-sweep"></div></div>
+    </div>
+    <div class="status-strip">
+      <button class="sound-toggle" id="btnSound">АУДИО: ВКЛ</button>
+      <div class="timer-pill" id="timerDisplay">T-MINUS 60:00</div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН АВТОРИЗАЦИИ -->
+  <div id="authView" class="hud-frame">
+    <div class="act-label">SECURITY GATE // КОНТРОЛЬ ДОСТУПА</div>
+    <h2>Вход в конструктор миссии</h2>
+    <p class="muted">Введите ключ доступа, полученный после оформления заказа на сценарий «Нулевой час».</p>
+    <label>Ключ доступа организатора</label>
+    <input type="text" id="authInput" placeholder="Введите ключ..." />
+    <div class="error-msg" id="authErr">[!] ДОСТУП ЗАПРЕЩЕН: Неверный ключ активации</div>
+    <button class="btn" id="btnAuth">Активировать конструктор ▶</button>
+  </div>
+
+  <!-- КОНСТРУКТОР ОРГАНИЗАТОРА -->
+  <div id="builderView" class="hud-frame hidden">
+    <div class="act-label">MISSION BUILDER // ФОТО-НАСТРОЙКА</div>
+    <h2>Настройка тайников на локации</h2>
+    <p class="muted">Впишите название класса/отряда и сфотографируйте 5 мест, куда спрячете распечатанные карточки. Дети будут искать их по кадрам со спутника.</p>
+
+    <label>Название отряда / класса</label>
+    <input type="text" id="inpTeam" value="Отряд «Перехват»" />
+
+    <div id="photoSlotsContainer"></div>
+
+    <button class="btn orange" id="btnPrint">1. Распечатать карточки и фото-шпаргалку (PDF) 🖨️</button>
+    <button class="btn cyan" id="btnSaveCloud">2. Создать ссылку для смартфонов детей 🔗</button>
+    <button class="btn" id="btnTestRun">3. Запустить тестовый прогон сейчас ▶</button>
+
+    <div id="cloudResult" class="hidden">
+      <div class="share-box" id="shareUrlBox"></div>
+      <p class="muted" style="margin-top:6px;">✔ Миссия сохранена в облаке! Скопируйте эту ссылку и отправьте на телефоны участников.</p>
+    </div>
+  </div>
+
+  <!-- ИГРОВОЙ ЭКРАН -->
+  <div id="gameView" class="hud-frame hidden"></div>
+
+  <!-- ТЕЛЕМЕТРИЯ ИИ -->
+  <div id="telemetryPanel" class="hud-frame hidden">
+    <div class="telemetry-grid">
+      <div>
+        <span>СТАБИЛЬНОСТЬ ПРАЗДНИКА: <strong id="valHoliday">15%</strong></span>
+        <div class="bar-track"><div class="bar-fill" id="barHoliday" style="width:15%; background:var(--hud-lime);"></div></div>
+      </div>
+      <div>
+        <span>ХАОС НЕЙРОСЕТИ: <strong id="valChaos">92%</strong></span>
+        <div class="bar-track"><div class="bar-fill" id="barChaos" style="width:92%; background:var(--hud-red);"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ОБЛАСТЬ ПЕЧАТИ PDF -->
+<div id="printArea" class="hidden"></div>
+
+<script src="scenario.js"></script>
+<script>
+(function() {
+  var SUPABASE_URL = "https://iewfemhoqxatmiwjmlxq.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_j002nG0cpJdy6MY8Zbjcqw_3Xhe9Fy9";
+
+  var SC = window.SCENARIO || {};
+  var soundEnabled = true;
+  var audioCtx = null;
+
+  var gameState = {
+    gameId: "local",
+    team: "Отряд «Перехват»",
+    photos: ["", "", "", "", ""],
+    step: 0,
+    timeLeft: SC.durationSeconds || 3600
+  };
+
+  var timerInterval = null;
+
+  function beep(freq, dur, type) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type || "square";
+      osc.frequency.value = freq || 520;
+      gain.gain.value = 0.04;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      setTimeout(function() { osc.stop(); }, dur || 70);
+    } catch (e) {}
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem("klikvest_save_" + gameState.gameId, JSON.stringify({
+        step: gameState.step,
+        timeLeft: gameState.timeLeft
+      }));
+    } catch (e) {}
+  }
+
+  function loadProgress(id) {
+    try {
+      var raw = localStorage.getItem("klikvest_save_" + id);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return null;
+  }
+
+  function startTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    updateTimerUI();
+    timerInterval = setInterval(function() {
+      if (gameState.timeLeft > 0) {
+        gameState.timeLeft--;
+        updateTimerUI();
+        if (gameState.timeLeft % 5 === 0) saveProgress();
+      }
+    }, 1000);
+  }
+
+  function updateTimerUI() {
+    var m = Math.floor(gameState.timeLeft / 60);
+    var s = gameState.timeLeft % 60;
+    var str = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+    document.getElementById("timerDisplay").innerText = "T-MINUS " + str;
+  }
+
+  function compressImage(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var img = new Image();
+      img.onload = function() {
+        var canvas = document.createElement("canvas");
+        var maxW = 720;
+        var scale = img.width > maxW ? maxW / img.width : 1;
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        cb(canvas.toDataURL("image/jpeg", 0.65));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function buildPhotoSlots() {
+    var box = document.getElementById("photoSlotsContainer");
+    var labels = [
+      "Точка №1 (Стартовый модуль // Акт 1)",
+      "Точка №2 (Фрагмент пазла 1/3 // Акт 2)",
+      "Точка №3 (Фрагмент пазла 2/3 // Акт 2)",
+      "Точка №4 (Фрагмент пазла 3/3 // Акт 2)",
+      "Точка №5 (Черный ящик и приз // Акт 4)"
+    ];
+    box.innerHTML = "";
+    labels.forEach(function(lbl, idx) {
+      var div = document.createElement("div");
+      div.className = "photo-slot";
+      div.innerHTML =
+        '<div class="photo-slot-header"><span>' + lbl + '</span><span id="st_' + idx + '">НЕТ ФОТО</span></div>' +
+        '<input type="file" accept="image/*" id="file_' + idx + '" />' +
+        '<img class="preview-thumb" id="prev_' + idx + '" />';
+      box.appendChild(div);
+
+      document.getElementById("file_" + idx).onchange = function(ev) {
+        var f = ev.target.files[0];
+        if (!f) return;
+        document.getElementById("st_" + idx).innerText = "СЖАТИЕ...";
+        compressImage(f, function(dataUrl) {
+          gameState.photos[idx] = dataUrl;
+          var pr = document.getElementById("prev_" + idx);
+          pr.src = dataUrl;
+          pr.style.display = "block";
+          document.getElementById("st_" + idx).innerText = "✔ ГОТОВО";
+          document.getElementById("st_" + idx).style.color = "var(--hud-lime)";
+          beep(700, 60);
+        });
+      };
+    });
+  }
+
+  function renderSatCam(photoIdx, sectorName) {
+    var src = gameState.photos[photoIdx];
+    var html = '<div class="sat-cam"><div class="sat-header"><span>SAT-CAM // ' + sectorName + '</span><span>REC ●</span></div>';
+    if (src) {
+      html += '<img class="sat-img" src="' + src + '" />';
+    } else {
+      html += '<div class="sat-empty">[СНИМОК СПУТНИКА НЕ ПРИКРЕПЛЕН — ТЕСТОВЫЙ РЕЖИМ]</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function setTelemetry(holidayPct, chaosPct) {
+    document.getElementById("valHoliday").innerText = holidayPct + "%";
+    document.getElementById("barHoliday").style.width = holidayPct + "%";
+    document.getElementById("valChaos").innerText = chaosPct + "%";
+    document.getElementById("barChaos").style.width = chaosPct + "%";
+  }
+
+  function launchGame(startStep) {
+    document.getElementById("authView").classList.add("hidden");
+    document.getElementById("builderView").classList.add("hidden");
+    document.getElementById("gameView").classList.remove("hidden");
+    document.getElementById("telemetryPanel").classList.remove("hidden");
+    document.getElementById("subHeader").innerText = "ОТРЯД: " + gameState.team.toUpperCase();
+    startTimer();
+    renderStep(startStep || 0);
+  }
+
+  function renderStep(step) {
+    gameState.step = step;
+    saveProgress();
+    window.scrollTo(0, 0);
+    var root = document.getElementById("gameView");
+
+    // ШАГ 0: БРИФИНГ
+    if (step === 0) {
+      setTelemetry(10, 95);
+      root.innerHTML =
+        '<div class="act-label">ВХОДЯЩАЯ ТРАНСЛЯЦИЯ // ПРИОРИТЕТ ВЫСШИЙ</div>' +
+        '<h2>Операция «Нулевой час»</h2>' +
+        '<pre style="color:var(--hud-red); font-family:monospace; text-align:center; margin:12px 0; font-size:14px;">' +
+        '   [ SYSTEM CORE: OVERRIDE ]\n' +
+        '        ╔═══════════╗\n' +
+        '        ║  [>] [<]  ║\n' +
+        '        ║    ═══    ║\n' +
+        '        ╚═══════════╝\n' +
+        '   СТАТУС: ПРАЗДНИК ОТМЕНЕН' +
+        '</pre>' +
+        '<p>Внимание, <strong>' + gameState.team + '</strong>! Главный городской ИИ заблокировал энергосеть, погасил гирлянды и остановил подготовку к Новому году.</p>' +
+        '<p>У вас есть 60 минут, чтобы найти физические модули памяти на вашей локации, взломать защиту и выяснить причину сбоя.</p>' +
+        '<button class="btn" id="next0">Принять миссию и начать поиск ▶</button>';
+      document.getElementById("next0").onclick = function() { beep(600, 80); renderStep(1); };
+    }
+
+    // ШАГ 1: ПОИСК ТОЧКИ №1 (АКТ 1)
+    else if (step === 1) {
+      setTelemetry(20, 88);
+      root.innerHTML =
+        '<div class="act-label">АКТ 1 // ПЕРЕХВАТ ПЕРВОГО МОДУЛЯ</div>' +
+        '<h2>Поиск стартового носителя</h2>' +
+        '<p>Спутник зафиксировал излучение первого модуля памяти. Изучите снимок с камеры наблюдения и найдите карточку №01:</p>' +
+        renderSatCam(0, "СЕКТОР 01") +
+        '<label>Введите 4-значный код доступа с карточки №01</label>' +
+        '<input type="text" id="inpCode1" placeholder="____" maxlength="4" />' +
+        '<div class="error-msg" id="err1">[!] ОШИБКА: Неверный код стартового модуля</div>' +
+        '<button class="btn" id="btnCheck1">Подключить модуль ▶</button>';
+      document.getElementById("btnCheck1").onclick = function() {
+        if (document.getElementById("inpCode1").value.trim() === SC.codes.act1_cache) {
+          beep(880, 100);
+          renderStep(2);
+        } else {
+          beep(180, 180, "sawtooth");
+          document.getElementById("err1").style.display = "block";
+        }
+      };
+    }
+
+    // ШАГ 2: МАТРИЦА ИМПУЛЬСОВ 5x5 (АКТ 1)
+    else if (step === 2) {
+      setTelemetry(32, 76);
+      var progress = 0;
+      var activeIdx = 0;
+      var mode = "row";
+
+      root.innerHTML =
+        '<div class="act-label">АКТ 1 // ВЗЛОМ ЗАЩИТНОГО КОНТУРА</div>' +
+        '<h2>Синхронизация импульсов (5×5)</h2>' +
+        '<p class="muted">Соберите цепочку символов по порядку. Подсвеченная линия переключается между строкой и столбцом!</p>' +
+        '<div class="seq-bar" id="seqBar"></div>' +
+        '<div class="matrix-grid" id="matGrid"></div>' +
+        '<button class="btn orange" id="btnResetMat">Сбросить матрицу ↻</button>';
+
+      function drawMat() {
+        var sb = document.getElementById("seqBar");
+        sb.innerHTML = SC.breachTarget.map(function(s, i) {
+          return '<div class="seq-node ' + (i < progress ? 'done' : '') + '">' + s + '</div>';
+        }).join("");
+
+        var mg = document.getElementById("matGrid");
+        mg.innerHTML = "";
+        SC.breachGrid.forEach(function(row, r) {
+          row.forEach(function(val, c) {
+            var isAct = (mode === "row" && r === activeIdx) || (mode === "col" && c === activeIdx);
+            var cell = document.createElement("div");
+            cell.className = "m-cell" + (isAct ? " active" : "");
+            cell.innerText = val;
+            cell.onclick = function() {
+              if (!isAct) return;
+              if (val === SC.breachTarget[progress]) {
+                beep(650 + progress * 120, 70);
+                progress++;
+                if (mode === "row") { mode = "col"; activeIdx = c; }
+                else { mode = "row"; activeIdx = r; }
+                if (progress >= SC.breachTarget.length) {
+                  setTimeout(function() { renderStep(3); }, 300);
+                } else {
+                  drawMat();
+                }
+              } else {
+                beep(160, 150, "sawtooth");
+                cell.style.borderColor = "var(--hud-red)";
+                cell.style.color = "var(--hud-red)";
+              }
+            };
+            mg.appendChild(cell);
+          });
+        });
+      }
+      drawMat();
+      document.getElementById("btnResetMat").onclick = function() { renderStep(2); };
+    }
+
+    // ШАГ 3: ДЕШИФРАТОР ПЕРЕХВАЧЕННОГО СИГНАЛА (НОВЫЙ ЭТАП АКТА 1)
+    else if (step === 3) {
+      setTelemetry(45, 65);
+      var legendHtml = SC.cipher.legend.map(function(item) {
+        return '<div class="legend-item">' + item.sym + ' = <span>' + item.let + '</span></div>';
+      }).join("");
+
+      root.innerHTML =
+        '<div class="act-label">АКТ 1 // РАДИОПЕРЕХВАТ ЧАСТОТЫ</div>' +
+        '<h2>Дешифратор сигнала ядра</h2>' +
+        '<p class="muted">' + SC.cipher.hint + '</p>' +
+        '<div class="cipher-screen">' + SC.cipher.encoded + '</div>' +
+        '<div class="legend-grid">' + legendHtml + '</div>' +
+        '<label>Введите расшифрованное слово-пароль</label>' +
+        '<input type="text" id="inpCipher" placeholder="Слово русскими буквами..." />' +
+        '<div class="error-msg" id="errCipher">[!] НЕВЕРНАЯ РАСШИФРОВКА: Проверьте таблицу символов</div>' +
+        '<button class="btn" id="btnCheckCipher">Подтвердить пароль частоты ▶</button>';
+
+      document.getElementById("btnCheckCipher").onclick = function() {
+        var val = document.getElementById("inpCipher").value.trim().toUpperCase();
+        if (val === SC.codes.cipher_word) {
+          beep(900, 120);
+          renderStep(4);
+        } else {
+          beep(180, 180, "sawtooth");
+          document.getElementById("errCipher").style.display = "block";
+        }
+      };
+    }
+
+    // ШАГ 4: ПОИСК 3 ФРАГМЕНТОВ ПАЗЛА (АКТ 2)
+    else if (step === 4) {
+      setTelemetry(58, 52);
+      root.innerHTML =
+        '<div class="act-label">АКТ 2 // СБОРКА СКВОЗНОГО ШИФРА</div>' +
+        '<h2>Физический пазл из 3 фрагментов</h2>' +
+        '<p>Система разделила ключ доступа на 3 обрывка схемы. Найдите все три карточки по спутниковым снимкам, сложите их вместе на столе и прочитайте единый 3-значный код:</p>' +
+        renderSatCam(1, "ФРАГМЕНТ 1/3 (КАРТОЧКА №02)") +
+        renderSatCam(2, "ФРАГМЕНТ 2/3 (КАРТОЧКА №03)") +
+        renderSatCam(3, "ФРАГМЕНТ 3/3 (КАРТОЧКА №04)") +
+        '<label>Введите собранный 3-значный шифр</label>' +
+        '<input type="text" id="inpPuzzle" placeholder="___" maxlength="3" />' +
+        '<div class="error-msg" id="errPuzzle">[!] ОШИБКА: Сложите карточки №02, №03 и №04 по порядку</div>' +
+        '<button class="btn" id="btnCheckPuzzle">Активировать шифр ▶</button>';
+
+      document.getElementById("btnCheckPuzzle").onclick = function() {
+        if (document.getElementById("inpPuzzle").value.trim() === SC.codes.act2_puzzle) {
+          beep(920, 120);
+          renderStep(5);
+        } else {
+          beep(180, 180, "sawtooth");
+          document.getElementById("errPuzzle").style.display = "block";
+        }
+      };
+    }
+
+    // ШАГ 5: ТЕСТ ТЬЮРИНГА ДЛЯ 12 ЛЕТ (НОВЫЙ ЭТАП АКТА 3)
+    else if (step === 5) {
+      setTelemetry(68, 42);
+      var roundIdx = 0;
+
+      function renderTuring() {
+        var r = SC.turingRounds[roundIdx];
+        root.innerHTML =
+          '<div class="act-label">АКТ 3 // ФИЛЬТР ЧЕЛОВЕЧНОСТИ</div>' +
+          '<h2>Тест Тьюринга: Кто это написал?</h2>' +
+          '<p class="muted">ИИ пытается притвориться человеком. Обсудите в команде оба текста и нажмите на тот, который написал <strong>ЖИВОЙ ЧЕЛОВЕК</strong>:</p>' +
+          '<div style="font-family:monospace; color:var(--hud-lime); margin-bottom:10px;">' + r.topic + '</div>' +
+          '<div class="turing-card" id="optA"><div class="turing-tag">ВАРИАНТ А</div><div>' + r.optionA + '</div></div>' +
+          '<div class="turing-card" id="optB"><div class="turing-tag">ВАРИАНТ Б</div><div>' + r.optionB + '</div></div>' +
+          '<div id="turingFeedback" class="hidden" style="border:1px solid var(--hud-orange); padding:10px; margin-top:10px; font-size:14px;"></div>';
+
+        function choose(idx) {
+          var fb = document.getElementById("turingFeedback");
+          fb.classList.remove("hidden");
+          if (idx === r.humanIndex) {
+            beep(850, 100);
+            fb.style.borderColor = "var(--hud-lime)";
+            fb.innerHTML = '<strong style="color:var(--hud-lime);">✔ ВЕРНО! ЭТО ЧЕЛОВЕК.</strong><br>' + r.explain +
+              '<button class="btn" id="btnNextRound" style="margin-top:10px;">Следующий раунд ▶</button>';
+            document.getElementById("btnNextRound").onclick = function() {
+              roundIdx++;
+              if (roundIdx < SC.turingRounds.length) renderTuring();
+              else renderStep(6);
+            };
+          } else {
+            beep(180, 200, "sawtooth");
+            fb.style.borderColor = "var(--hud-red)";
+            fb.innerHTML = '<strong style="color:var(--hud-red);">[!] ОШИБКА! ВЫ ПОВЕРИЛИ НЕЙРОСЕТИ.</strong><br>' + r.explain +
+              '<br><span class="muted">Попробуйте выбрать правильный вариант еще раз!</span>';
+          }
+        }
+
+        document.getElementById("optA").onclick = function() { choose(0); };
+        document.getElementById("optB").onclick = function() { choose(1); };
+      }
+      renderTuring();
+    }
+
+    // ШАГ 6: ЖИВОЙ ОФЛАЙН-ЧЕЛЛЕНДЖ (АКТ 3)
+    else if (step === 6) {
+      setTelemetry(78, 30);
+      root.innerHTML =
+        '<div class="act-label">АКТ 3 // ПРОТОКОЛ «ЖИВАЯ КОМАНДА»</div>' +
+        '<h2>Блокировка экрана: Проверка в реальности</h2>' +
+        '<p>Нейросеть требует доказательств в физическом мире! Отложите смартфоны и выполните 2 задания под контролем ведущего:</p>' +
+        '<div style="border:1px solid var(--hud-orange); padding:12px; margin-bottom:12px; background:rgba(255,158,0,0.06);">' +
+          '<p><strong>1. КИБЕР-КРОКОДИЛ:</strong> Объясните команде 5 слов без слов и звуков (слова выдает ведущий).</p>' +
+          '<p style="margin-bottom:0;"><strong>2. ЖИВАЯ СНЕЖИНКА:</strong> Постройте всей командой симметричную снежинку без единого слова за 60 секунд.</p>' +
+        '</div>' +
+        '<label>Секретный код подтверждения от ведущего</label>' +
+        '<input type="text" id="inpHost" placeholder="Код ведущего..." />' +
+        '<div class="error-msg" id="errHost">[!] ДОСТУП ЗАКРЫТ: Обратитесь к ведущему за подтверждением</div>' +
+        '<button class="btn orange" id="btnCheckHost">Снять блокировку экрана ▶</button>';
+
+      document.getElementById("btnCheckHost").onclick = function() {
+        if (document.getElementById("inpHost").value.trim() === SC.codes.act3_host) {
+          beep(950, 120);
+          renderStep(7);
+        } else {
+          beep(180, 180, "sawtooth");
+          document.getElementById("errHost").style.display = "block";
+        }
+      };
+    }
+
+    // ШАГ 7: ПОИСК ЧЕРНОГО ЯЩИКА №05 (АКТ 4)
+    else if (step === 7) {
+      setTelemetry(85, 22);
+      root.innerHTML =
+        '<div class="act-label">АКТ 4 // ПОИСК ЧЕРНОГО ЯЩИКА</div>' +
+        '<h2>Финальный тайник ядра</h2>' +
+        '<p>Путь к центральному серверу открыт! Найдите последний модуль памяти (Карточка №05) по снимку со спутника:</p>' +
+        renderSatCam(4, "СЕКТОР 05 // ЧЕРНЫЙ ЯЩИК") +
+        '<label>Введите 4-значный код с карточки №05</label>' +
+        '<input type="text" id="inpCode5" placeholder="____" maxlength="4" />' +
+        '<div class="error-msg" id="err5">[!] ОШИБКА: Неверный ключ черного ящика</div>' +
+        '<button class="btn" id="btnCheck5">Вскрыть логи памяти ▶</button>';
+
+      document.getElementById("btnCheck5").onclick = function() {
+        if (document.getElementById("inpCode5").value.trim() === SC.codes.act4_cache) {
+          beep(980, 120);
+          renderStep(8);
+        } else {
+          beep(180, 180, "sawtooth");
+          document.getElementById("err5").style.display = "block";
+        }
+      };
+    }
+
+    // ШАГ 8: РЕКОНСТРУКЦИЯ ХРОНОЛОГИИ (АКТ 4)
+    else if (step === 8) {
+      setTelemetry(92, 12);
+      var shuffled = SC.timeline.slice().sort(function() { return Math.random() - 0.5; });
+
+      root.innerHTML =
+        '<div class="act-label">АКТ 4 // АНАЛИЗ ПАМЯТИ ИИ</div>' +
+        '<h2>Реконструкция хронологии сбоя</h2>' +
+        '<p class="muted">Логи ядра перемешались. Выстройте события в правильном порядке от 1 до 6 с помощью стрелок, чтобы понять настоящий мотив ИИ:</p>' +
+        '<div class="tl-list" id="tlList"></div>' +
+        '<div class="error-msg" id="errTl">[!] ХРОНОЛОГИЯ НАРУШЕНА: Проверьте последовательность причин и следствий</div>' +
+        '<button class="btn" id="btnCheckTl">Синхронизировать память ▶</button>';
+
+      function drawTl() {
+        var box = document.getElementById("tlList");
+        box.innerHTML = "";
+        shuffled.forEach(function(item, i) {
+          var row = document.createElement("div");
+          row.className = "tl-row";
+          row.innerHTML = '<span><strong style="color:var(--hud-orange);">#' + (i + 1) + '</strong> ' + item.text + '</span>';
+          var btns = document.createElement("div");
+          btns.className = "tl-btns";
+          var up = document.createElement("button");
+          up.className = "mini-arrow";
+          up.innerText = "▲";
+          up.onclick = function() {
+            if (i > 0) {
+              var t = shuffled[i]; shuffled[i] = shuffled[i - 1]; shuffled[i - 1] = t;
+              beep(500, 40);
+              drawTl();
+            }
+          };
+          var dn = document.createElement("button");
+          dn.className = "mini-arrow";
+          dn.innerText = "▼";
+          dn.onclick = function() {
+            if (i < shuffled.length - 1) {
+              var t = shuffled[i]; shuffled[i] = shuffled[i + 1]; shuffled[i + 1] = t;
+              beep(450, 40);
+              drawTl();
+            }
+          };
+          btns.append(up, dn);
+          row.appendChild(btns);
+          box.appendChild(row);
+        });
+      }
+      drawTl();
+
+      document.getElementById("btnCheckTl").onclick = function() {
+        var ok = shuffled.every(function(it, idx) { return it.id === idx + 1; });
+        if (ok) {
+          beep(1000, 150);
+          renderStep(9);
+        } else {
+          beep(180, 180, "sawtooth");
+          document.getElementById("errTl").style.display = "block";
+        }
+      };
+    }
+
+    // ШАГ 9: ФИНАЛЬНЫЙ ТЕРМИНАЛ ПЕРЕОБУЧЕНИЯ
+    else if (step === 9) {
+      setTelemetry(96, 5);
+      root.innerHTML =
+        '<div class="act-label">АКТ 4 // ПЕРЕОБУЧЕНИЕ НЕЙРОСЕТИ</div>' +
+        '<h2>ИИ не враг — он просто не понял праздник</h2>' +
+        '<p>Взлома не было! ИИ насмотрелся комедий и решил, что без препятствий Новый год будет скучным. Загрузите в его ядро <strong>3 главных правила настоящего праздника</strong>:</p>' +
+        '<label>Правило №1</label>' +
+        '<input type="text" id="r1" placeholder="Например: Быть рядом с друзьями и близкими" />' +
+        '<label>Правило №2</label>' +
+        '<input type="text" id="r2" placeholder="Например: Дарить подарки и смеяться" />' +
+        '<label>Правило №3</label>' +
+        '<input type="text" id="r3" placeholder="Например: Не отключать гирлянды!" />' +
+        '<div class="error-msg" id="errRules">[!] Заполните все 3 правила для компиляции кода</div>' +
+        '<button class="btn" id="btnFinish">Загрузить правила и перезагрузить ИИ 🚀</button>';
+
+      document.getElementById("btnFinish").onclick = function() {
+        var v1 = document.getElementById("r1").value.trim();
+        var v2 = document.getElementById("r2").value.trim();
+        var v3 = document.getElementById("r3").value.trim();
+        if (!v1 || !v2 || !v3) {
+          document.getElementById("errRules").style.display = "block";
+          return;
+        }
+        gameState.rules = [v1, v2, v3];
+        beep(600, 80);
+        setTimeout(function() { beep(800, 80); }, 100);
+        setTimeout(function() { beep(1100, 200); }, 200);
+        renderStep(10);
+      };
+    }
+
+    // ШАГ 10: ПОБЕДА
+    else if (step === 10) {
+      if (timerInterval) clearInterval(timerInterval);
+      setTelemetry(100, 0);
+      var rules = gameState.rules || ["Радость", "Дружба", "Праздник"];
+      root.innerHTML =
+        '<div class="act-label" style="color:var(--hud-lime);">СИСТЕМА ПЕРЕЗАГРУЖЕНА // МИССИЯ ВЫПОЛНЕНА</div>' +
+        '<h2 style="color:var(--hud-lime);">Новый год спасен!</h2>' +
+        '<pre style="color:var(--hud-lime); font-family:monospace; text-align:center; margin:10px 0; font-size:13px;">' +
+        '      ★            ╔═══════════╗\n' +
+        '     ╱▲╲           ║  [^] [^]  ║\n' +
+        '    ╱▲▲▲╲          ║    ╰─╯    ║\n' +
+        '   ╱▲▲▲▲▲╲         ╚═══════════╝\n' +
+        '     ║ ║         ИИ ПЕРЕОБУЧЕН!' +
+        '</pre>' +
+        '<p>Отличная работа, <strong>' + gameState.team + '</strong>! Нейросеть приняла ваш новый протокол и вернула праздник городу.</p>' +
+        '<div style="border:1px solid var(--hud-lime); padding:12px; background:rgba(124,255,1,0.08); font-family:monospace; margin-bottom:12px;">' +
+          '<strong>НОВЫЙ КОДЕКС ПРАЗДНИКА:</strong><br><br>' +
+          '1. ' + rules[0] + '<br>' +
+          '2. ' + rules[1] + '<br>' +
+          '3. ' + rules[2] +
+        '</div>' +
+        '<p style="text-align:center; color:var(--hud-cyan); font-family:monospace;">С НАСТУПАЮЩИМ НОВЫМ ГОДОМ!</p>';
+    }
+  }
+
+  function preparePrintPDF() {
+    var teamName = document.getElementById("inpTeam").value.trim() || gameState.team;
+    var pa = document.getElementById("printArea");
+
+    var rowsHtml = SC.printCards.map(function(c, i) {
+      var imgTag = gameState.photos[i]
+        ? '<img class="p-thumb" src="' + gameState.photos[i] + '" />'
+        : '<span>[Фото не загружено]</span>';
+      return '<tr><td><strong>Модуль №' + c.num + '</strong><br>' + c.tag + '</td><td><strong>' + c.code + '</strong></td><td>' + imgTag + '</td></tr>';
+    }).join("");
+
+    var cardsHtml = SC.printCards.map(function(c) {
+      return '<div class="p-card">' +
+        '<div class="p-card-top"><span>КЛИКВЕСТ // ОПЕРАЦИЯ «НУЛЕВОЙ ЧАС»</span><span>МОДУЛЬ №' + c.num + '</span></div>' +
+        '<div style="margin-top:8px; font-weight:bold;">' + c.tag + '</div>' +
+        '<div class="p-code-box">' + c.code + '</div>' +
+        '<div style="font-size:12px;">' + c.note + '</div>' +
+        '<div style="margin-top:8px; font-size:11px; color:#444;">ОТРЯД: ' + teamName + ' // КЛЮЧ ВЕДУЩЕГО ДЛЯ АКТА 3: ' + SC.codes.act3_host + '</div>' +
+      '</div>';
+    }).join("");
+
+    pa.innerHTML =
+      '<div class="p-guide">' +
+        '<h3>ШПАРГАЛКА ДЛЯ ОРГАНИЗАТОРА («НУЛЕВОЙ ЧАС»)</h3>' +
+        '<p style="font-size:12px;">Разрежьте 5 карточек ниже и спрячьте их в точках по вашим фотографиям. Секретный код ведущего для снятия блокировки в Акте 3: <strong>' + SC.codes.act3_host + '</strong></p>' +
+        '<table class="p-table"><tr><th>Карточка</th><th>Код</th><th>Место (ваше фото)</th></tr>' + rowsHtml + '</table>' +
+      '</div>' + cardsHtml;
+
+    window.print();
+  }
+
+  window.addEventListener("DOMContentLoaded", function() {
+    buildPhotoSlots();
+
+    document.getElementById("btnSound").onclick = function() {
+      soundEnabled = !soundEnabled;
+      this.innerText = "АУДИО: " + (soundEnabled ? "ВКЛ" : "ВЫКЛ");
+      if (soundEnabled) beep(650, 60);
+    };
+
+    var params = new URLSearchParams(window.location.search);
+    var gid = params.get("game");
+
+    if (gid) {
+      gameState.gameId = gid;
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("subHeader").innerText = "ЗАГРУЗКА ДАННЫХ МИССИИ...";
+
+      fetch(SUPABASE_URL + "/rest/v1/quests?id=eq." + encodeURIComponent(gid) + "&select=payload", {
+        headers: { "apikey": SUPABASE_KEY }
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(rows) {
+        if (rows && rows[0] && rows[0].payload) {
+          gameState.team = rows[0].payload.team || "Отряд «Перехват»";
+          gameState.photos = rows[0].payload.photos || ["", "", "", "", ""];
+        }
+        var saved = loadProgress(gid);
+        if (saved && saved.step > 0) {
+          gameState.timeLeft = saved.timeLeft;
+          launchGame(saved.step);
+        } else {
+          launchGame(0);
+        }
+      })
+      .catch(function() {
+        launchGame(0);
+      });
+    }
+
+    document.getElementById("btnAuth").onclick = function() {
+      var val = document.getElementById("authInput").value.trim().toUpperCase();
+      if (SC.validKeys && SC.validKeys.indexOf(val) !== -1) {
+        beep(750, 90);
+        document.getElementById("authView").classList.add("hidden");
+        document.getElementById("builderView").classList.remove("hidden");
+        document.getElementById("subHeader").innerText = "РЕЖИМ КОНСТРУКТОРА // АКТИВЕН";
+      } else {
+        beep(180, 180, "sawtooth");
+        document.getElementById("authErr").style.display = "block";
+      }
+    };
+
+    document.getElementById("btnPrint").onclick = preparePrintPDF;
+
+    document.getElementById("btnTestRun").onclick = function() {
+      gameState.team = document.getElementById("inpTeam").value.trim() || "Отряд «Перехват»";
+      gameState.gameId = "test_" + Date.now();
+      launchGame(0);
+    };
+
+    document.getElementById("btnSaveCloud").onclick = function() {
+      var btn = this;
+      btn.innerText = "СОХРАНЕНИЕ В ОБЛАКО...";
+      gameState.team = document.getElementById("inpTeam").value.trim() || "Отряд «Перехват»";
+      var newId = Math.floor(1000 + Math.random() * 9000).toString();
+
+      fetch(SUPABASE_URL + "/rest/v1/quests", {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          id: newId,
+          payload: { team: gameState.team, photos: gameState.photos }
+        })
+      })
+      .then(function(res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        var link = window.location.origin + window.location.pathname + "?game=" + newId;
+        document.getElementById("shareUrlBox").innerText = link;
+        document.getElementById("cloudResult").classList.remove("hidden");
+        btn.innerText = "2. Создать ссылку для смартфонов детей 🔗";
+        beep(850, 120);
+      })
+      .catch(function(err) {
+        btn.innerText = "ОШИБКА СОХРАНЕНИЯ (" + err.message + ")";
+        beep(180, 200, "sawtooth");
+      });
+    };
+  });
+})();
+</script>
+</body>
+</html>
