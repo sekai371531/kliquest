@@ -169,6 +169,14 @@
       letter-spacing: 1px;
     }
 
+    .score-pill {
+      color: var(--hud-lime);
+      border: 1px solid var(--hud-lime);
+      padding: 4px 10px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
     .sound-toggle {
       background: transparent;
       border: 1px solid var(--hud-cyan);
@@ -197,12 +205,7 @@
       margin-bottom: 4px;
     }
 
-    p {
-      font-size: 15px;
-      color: var(--hud-white);
-      margin-bottom: 12px;
-    }
-
+    p { font-size: 15px; color: var(--hud-white); margin-bottom: 12px; }
     .muted { color: var(--hud-muted); font-size: 13px; }
 
     label {
@@ -250,18 +253,8 @@
     }
 
     .btn:active { transform: scale(0.98); background: var(--hud-lime); color: #000; }
-
-    .btn.cyan {
-      background: rgba(77, 238, 234, 0.12);
-      border-color: var(--hud-cyan);
-      color: var(--hud-cyan);
-    }
-
-    .btn.orange {
-      background: rgba(255, 158, 0, 0.14);
-      border-color: var(--hud-orange);
-      color: var(--hud-orange);
-    }
+    .btn.cyan { background: rgba(77, 238, 234, 0.12); border-color: var(--hud-cyan); color: var(--hud-cyan); }
+    .btn.orange { background: rgba(255, 158, 0, 0.14); border-color: var(--hud-orange); color: var(--hud-orange); }
 
     .error-msg {
       color: var(--hud-red);
@@ -288,222 +281,41 @@
       color: var(--hud-orange);
     }
 
-    input[type="file"] {
-      width: 100%;
-      color: var(--hud-white);
-      font-family: var(--font-mono);
-      font-size: 13px;
-    }
+    input[type="file"] { width: 100%; color: var(--hud-white); font-family: var(--font-mono); font-size: 13px; }
+    .preview-thumb { max-width: 100%; max-height: 150px; margin-top: 8px; border: 1px solid var(--hud-cyan); display: none; }
 
-    .preview-thumb {
-      max-width: 100%;
-      max-height: 150px;
-      margin-top: 8px;
-      border: 1px solid var(--hud-cyan);
-      display: none;
-    }
+    .sat-cam { border: 1px solid var(--hud-cyan); background: #010306; padding: 10px; margin: 12px 0; position: relative; }
+    .sat-header { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--hud-lime); margin-bottom: 8px; }
+    .sat-img { width: 100%; max-height: 340px; object-fit: contain; display: block; border: 1px solid rgba(77, 238, 234, 0.3); }
+    .sat-empty { padding: 36px 16px; text-align: center; font-family: var(--font-mono); color: var(--hud-orange); border: 1px dashed var(--hud-orange); font-size: 13px; }
 
-    .sat-cam {
-      border: 1px solid var(--hud-cyan);
-      background: #010306;
-      padding: 10px;
-      margin: 12px 0;
-      position: relative;
-    }
+    .seq-bar { display: flex; justify-content: center; gap: 10px; padding: 10px; border: 1px solid var(--hud-orange); background: rgba(255, 158, 0, 0.06); margin-bottom: 12px; }
+    .seq-node { width: 44px; height: 44px; border: 1px solid var(--hud-muted); color: var(--hud-muted); display: flex; align-items: center; justify-content: center; font-size: 24px; }
+    .seq-node.done { border-color: var(--hud-lime); color: var(--hud-lime); background: rgba(124, 255, 1, 0.15); }
 
-    .sat-header {
-      display: flex;
-      justify-content: space-between;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--hud-lime);
-      margin-bottom: 8px;
-    }
+    .matrix-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+    .m-cell { aspect-ratio: 1; background: rgba(2, 5, 10, 0.9); border: 1px solid rgba(77, 238, 234, 0.35); color: var(--hud-cyan); font-size: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .m-cell.active { border-color: var(--hud-orange); background: rgba(255, 158, 0, 0.14); color: var(--hud-orange); }
 
-    .sat-img {
-      width: 100%;
-      max-height: 340px;
-      object-fit: contain;
-      display: block;
-      border: 1px solid rgba(77, 238, 234, 0.3);
-    }
+    .cipher-screen { background: #010306; border: 1px solid var(--hud-lime); padding: 14px; text-align: center; font-family: var(--font-mono); font-size: 24px; letter-spacing: 6px; color: var(--hud-lime); margin-bottom: 12px; }
+    .legend-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .legend-item { border: 1px solid rgba(77, 238, 234, 0.4); padding: 8px 4px; text-align: center; font-family: var(--font-mono); font-size: 16px; background: rgba(4, 9, 18, 0.8); }
+    .legend-item span { color: var(--hud-orange); font-weight: bold; }
 
-    .sat-empty {
-      padding: 36px 16px;
-      text-align: center;
-      font-family: var(--font-mono);
-      color: var(--hud-orange);
-      border: 1px dashed var(--hud-orange);
-      font-size: 13px;
-    }
+    .turing-card { border: 1px solid var(--hud-cyan); background: rgba(3, 8, 16, 0.9); padding: 14px; margin-bottom: 12px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .turing-card:hover { border-color: var(--hud-lime); background: rgba(124, 255, 1, 0.06); }
+    .turing-tag { font-family: var(--font-mono); font-size: 11px; color: var(--hud-orange); margin-bottom: 6px; text-transform: uppercase; }
 
-    .seq-bar {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      padding: 10px;
-      border: 1px solid var(--hud-orange);
-      background: rgba(255, 158, 0, 0.06);
-      margin-bottom: 12px;
-    }
-
-    .seq-node {
-      width: 44px;
-      height: 44px;
-      border: 1px solid var(--hud-muted);
-      color: var(--hud-muted);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 24px;
-    }
-
-    .seq-node.done {
-      border-color: var(--hud-lime);
-      color: var(--hud-lime);
-      background: rgba(124, 255, 1, 0.15);
-    }
-
-    .matrix-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .m-cell {
-      aspect-ratio: 1;
-      background: rgba(2, 5, 10, 0.9);
-      border: 1px solid rgba(77, 238, 234, 0.35);
-      color: var(--hud-cyan);
-      font-size: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-
-    .m-cell.active {
-      border-color: var(--hud-orange);
-      background: rgba(255, 158, 0, 0.14);
-      color: var(--hud-orange);
-    }
-
-    .cipher-screen {
-      background: #010306;
-      border: 1px solid var(--hud-lime);
-      padding: 14px;
-      text-align: center;
-      font-family: var(--font-mono);
-      font-size: 24px;
-      letter-spacing: 6px;
-      color: var(--hud-lime);
-      margin-bottom: 12px;
-    }
-
-    .legend-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .legend-item {
-      border: 1px solid rgba(77, 238, 234, 0.4);
-      padding: 8px 4px;
-      text-align: center;
-      font-family: var(--font-mono);
-      font-size: 16px;
-      background: rgba(4, 9, 18, 0.8);
-    }
-
-    .legend-item span {
-      color: var(--hud-orange);
-      font-weight: bold;
-    }
-
-    .turing-card {
-      border: 1px solid var(--hud-cyan);
-      background: rgba(3, 8, 16, 0.9);
-      padding: 14px;
-      margin-bottom: 12px;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-    }
-
-    .turing-card:hover {
-      border-color: var(--hud-lime);
-      background: rgba(124, 255, 1, 0.06);
-    }
-
-    .turing-tag {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--hud-orange);
-      margin-bottom: 6px;
-      text-transform: uppercase;
-    }
-
-    .tl-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .tl-row {
-      border: 1px solid rgba(77, 238, 234, 0.45);
-      background: rgba(3, 7, 14, 0.9);
-      padding: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      font-size: 14px;
-    }
-
+    .tl-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .tl-row { border: 1px solid rgba(77, 238, 234, 0.45); background: rgba(3, 7, 14, 0.9); padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; }
     .tl-btns { display: flex; flex-direction: column; gap: 4px; }
-    .mini-arrow {
-      background: transparent;
-      border: 1px solid var(--hud-cyan);
-      color: var(--hud-cyan);
-      padding: 4px 10px;
-      cursor: pointer;
-      font-family: var(--font-mono);
-    }
+    .mini-arrow { background: transparent; border: 1px solid var(--hud-cyan); color: var(--hud-cyan); padding: 4px 10px; cursor: pointer; font-family: var(--font-mono); }
 
-    .telemetry-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-    }
+    .telemetry-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; font-family: var(--font-mono); font-size: 11px; }
+    .bar-track { height: 6px; background: rgba(255, 255, 255, 0.1); margin-top: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--hud-orange); transition: width 0.4s; }
 
-    .bar-track {
-      height: 6px;
-      background: rgba(255, 255, 255, 0.1);
-      margin-top: 4px;
-      overflow: hidden;
-    }
-
-    .bar-fill {
-      height: 100%;
-      background: var(--hud-orange);
-      transition: width 0.4s;
-    }
-
-    .share-box {
-      border: 1px solid var(--hud-lime);
-      background: #010306;
-      padding: 12px;
-      font-family: var(--font-mono);
-      font-size: 13px;
-      color: var(--hud-lime);
-      word-break: break-all;
-      margin-top: 10px;
-    }
-
+    .share-box { border: 1px solid var(--hud-lime); background: #010306; padding: 12px; font-family: var(--font-mono); font-size: 13px; color: var(--hud-lime); word-break: break-all; margin-top: 10px; }
     .hidden { display: none !important; }
 
     @media print {
@@ -514,31 +326,9 @@
       .p-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
       .p-table th, .p-table td { border: 1px solid #000; padding: 6px; text-align: left; font-family: monospace; font-size: 12px; }
       .p-thumb { max-width: 110px; max-height: 75px; display: block; }
-      .p-card {
-        border: 2px dashed #000;
-        padding: 14px;
-        margin-bottom: 14px;
-        page-break-inside: avoid;
-        font-family: monospace;
-      }
-      .p-card-top {
-        background: #000;
-        color: #fff;
-        padding: 6px 10px;
-        display: flex;
-        justify-content: space-between;
-        font-weight: bold;
-        font-size: 12px;
-      }
-      .p-code-box {
-        font-size: 28px;
-        font-weight: 900;
-        letter-spacing: 6px;
-        border: 2px solid #000;
-        padding: 8px 16px;
-        display: inline-block;
-        margin: 10px 0;
-      }
+      .p-card { border: 2px dashed #000; padding: 14px; margin-bottom: 14px; page-break-inside: avoid; font-family: monospace; }
+      .p-card-top { background: #000; color: #fff; padding: 6px 10px; display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; }
+      .p-code-box { font-size: 28px; font-weight: 900; letter-spacing: 6px; border: 2px solid #000; padding: 8px 16px; display: inline-block; margin: 10px 0; }
     }
   </style>
 </head>
@@ -548,14 +338,15 @@
   <div class="hud-frame">
     <div class="top-bar">
       <div>
-        <div class="brand-tag" id="brandHeader">КЛИКВЕСТ // СПУТНИКОВЫЙ ТЕРМИНАЛ</div>
-        <div class="mission-title" id="titleHeader">НУЛЕВОЙ ЧАС</div>
+        <div class="brand-tag">КЛИКВЕСТ // СПУТНИКОВЫЙ ТЕРМИНАЛ</div>
+        <div class="mission-title">НУЛЕВОЙ ЧАС</div>
         <div class="sub-status" id="subHeader">ТРЕБУЕТСЯ АВТОРИЗАЦИЯ ОРГАНИЗАТОРА</div>
       </div>
       <div class="radar-box"><div class="radar-sweep"></div></div>
     </div>
     <div class="status-strip">
       <button class="sound-toggle" id="btnSound">АУДИО: ВКЛ</button>
+      <div class="score-pill hidden" id="scoreDisplay">ТОЧНОСТЬ: 11/11</div>
       <div class="timer-pill" id="timerDisplay">T-MINUS 60:00</div>
     </div>
   </div>
@@ -624,7 +415,10 @@
     team: "Отряд «Перехват»",
     photos: ["", "", "", "", ""],
     step: 0,
-    timeLeft: SC.durationSeconds || 3600
+    timeLeft: SC.durationSeconds || 3600,
+    score: 11,
+    maxScore: 11,
+    penalties: {}
   };
 
   var timerInterval = null;
@@ -645,11 +439,30 @@
     } catch (e) {}
   }
 
+  function updateScoreUI() {
+    var el = document.getElementById("scoreDisplay");
+    el.innerText = "ТОЧНОСТЬ: " + gameState.score + "/" + gameState.maxScore;
+    if (gameState.score <= 6) el.style.color = "var(--hud-red)";
+    else if (gameState.score <= 9) el.style.color = "var(--hud-orange)";
+    else el.style.color = "var(--hud-lime)";
+  }
+
+  function registerMistake(taskKey) {
+    if (!gameState.penalties[taskKey]) {
+      gameState.penalties[taskKey] = true;
+      if (gameState.score > 0) gameState.score--;
+      updateScoreUI();
+      saveProgress();
+    }
+  }
+
   function saveProgress() {
     try {
       localStorage.setItem("klikvest_save_" + gameState.gameId, JSON.stringify({
         step: gameState.step,
-        timeLeft: gameState.timeLeft
+        timeLeft: gameState.timeLeft,
+        score: gameState.score,
+        penalties: gameState.penalties
       }));
     } catch (e) {}
   }
@@ -709,7 +522,7 @@
     };
     img.onerror = function() {
       URL.revokeObjectURL(objUrl);
-      if (errCb) errCb("Неподдерживаемый формат фото (попробуйте сделать скриншот фото)");
+      if (errCb) errCb("Неподдерживаемый формат фото");
     };
     img.src = objUrl;
   }
@@ -780,7 +593,9 @@
     document.getElementById("builderView").classList.add("hidden");
     document.getElementById("gameView").classList.remove("hidden");
     document.getElementById("telemetryPanel").classList.remove("hidden");
+    document.getElementById("scoreDisplay").classList.remove("hidden");
     document.getElementById("subHeader").innerText = "ОТРЯД: " + gameState.team.toUpperCase();
+    updateScoreUI();
     startTimer();
     renderStep(startStep || 0);
   }
@@ -805,7 +620,7 @@
         '   СТАТУС: ПРАЗДНИК ОТМЕНЕН' +
         '</pre>' +
         '<p>Внимание, <strong>' + gameState.team + '</strong>! Главный городской ИИ заблокировал энергосеть, погасил гирлянды и остановил подготовку к Новому году.</p>' +
-        '<p>У вас есть 60 минут, чтобы найти физические модули памяти на вашей локации, взломать защиту и выяснить причину сбоя.</p>' +
+        '<p>У вас есть 60 минут, чтобы найти физические модули памяти, пройти все проверки без ошибок и переобучить нейросеть.</p>' +
         '<button class="btn" id="next0">Принять миссию и начать поиск ▶</button>';
       document.getElementById("next0").onclick = function() { beep(600, 80); renderStep(1); };
     }
@@ -819,7 +634,7 @@
         renderSatCam(0, "СЕКТОР 01") +
         '<label>Введите 4-значный код доступа с карточки №01</label>' +
         '<input type="text" id="inpCode1" placeholder="____" maxlength="4" />' +
-        '<div class="error-msg" id="err1">[!] ОШИБКА: Неверный код стартового модуля</div>' +
+        '<div class="error-msg" id="err1">[!] ОШИБКА: Неверный код стартового модуля (-1 к точности)</div>' +
         '<button class="btn" id="btnCheck1">Подключить модуль ▶</button>';
       document.getElementById("btnCheck1").onclick = function() {
         if (document.getElementById("inpCode1").value.trim() === SC.codes.act1_cache) {
@@ -827,6 +642,7 @@
           renderStep(2);
         } else {
           beep(180, 180, "sawtooth");
+          registerMistake("step1");
           document.getElementById("err1").style.display = "block";
         }
       };
@@ -874,6 +690,7 @@
                 }
               } else {
                 beep(160, 150, "sawtooth");
+                registerMistake("step2");
                 cell.style.borderColor = "var(--hud-red)";
                 cell.style.color = "var(--hud-red)";
               }
@@ -900,7 +717,7 @@
         '<div class="legend-grid">' + legendHtml + '</div>' +
         '<label>Введите расшифрованное слово-пароль</label>' +
         '<input type="text" id="inpCipher" placeholder="Слово русскими буквами..." />' +
-        '<div class="error-msg" id="errCipher">[!] НЕВЕРНАЯ РАСШИФРОВКА: Проверьте таблицу символов</div>' +
+        '<div class="error-msg" id="errCipher">[!] НЕВЕРНАЯ РАСШИФРОВКА: Проверьте таблицу (-1 к точности)</div>' +
         '<button class="btn" id="btnCheckCipher">Подтвердить пароль частоты ▶</button>';
 
       document.getElementById("btnCheckCipher").onclick = function() {
@@ -910,6 +727,7 @@
           renderStep(4);
         } else {
           beep(180, 180, "sawtooth");
+          registerMistake("step3");
           document.getElementById("errCipher").style.display = "block";
         }
       };
@@ -926,7 +744,7 @@
         renderSatCam(3, "ФРАГМЕНТ 3/3 (КАРТОЧКА №04)") +
         '<label>Введите собранный 3-значный шифр</label>' +
         '<input type="text" id="inpPuzzle" placeholder="___" maxlength="3" />' +
-        '<div class="error-msg" id="errPuzzle">[!] ОШИБКА: Сложите карточки №02, №03 и №04 по порядку</div>' +
+        '<div class="error-msg" id="errPuzzle">[!] ОШИБКА: Неверный шифр (-1 к точности)</div>' +
         '<button class="btn" id="btnCheckPuzzle">Активировать шифр ▶</button>';
 
       document.getElementById("btnCheckPuzzle").onclick = function() {
@@ -935,6 +753,7 @@
           renderStep(5);
         } else {
           beep(180, 180, "sawtooth");
+          registerMistake("step4");
           document.getElementById("errPuzzle").style.display = "block";
         }
       };
@@ -949,7 +768,7 @@
         root.innerHTML =
           '<div class="act-label">АКТ 3 // ФИЛЬТР ЧЕЛОВЕЧНОСТИ</div>' +
           '<h2>Тест Тьюринга: Кто это написал?</h2>' +
-          '<p class="muted">ИИ пытается притвориться человеком. Обсудите в команде оба текста и нажмите на тот, который написал <strong>ЖИВОЙ ЧЕЛОВЕК</strong>:</p>' +
+          '<p class="muted">ИИ пытается притвориться человеком. Обсудите в команде оба текста и нажмите на тот, который написал <strong>ЖИВОЙ ЧЕЛОВЕК</strong> (ошибка снимает балл точности):</p>' +
           '<div style="font-family:monospace; color:var(--hud-lime); margin-bottom:10px;">' + r.topic + '</div>' +
           '<div class="turing-card" id="optA"><div class="turing-tag">ВАРИАНТ А</div><div>' + r.optionA + '</div></div>' +
           '<div class="turing-card" id="optB"><div class="turing-tag">ВАРИАНТ Б</div><div>' + r.optionB + '</div></div>' +
@@ -970,9 +789,10 @@
             };
           } else {
             beep(180, 200, "sawtooth");
+            registerMistake("turing_" + roundIdx);
             fb.style.borderColor = "var(--hud-red)";
-            fb.innerHTML = '<strong style="color:var(--hud-red);">[!] ОШИБКА! ВЫ ПОВЕРИЛИ НЕЙРОСЕТИ.</strong><br>' + r.explain +
-              '<br><span class="muted">Попробуйте выбрать правильный вариант еще раз!</span>';
+            fb.innerHTML = '<strong style="color:var(--hud-red);">[!] ОШИБКА! ВЫ ПОВЕРИЛИ НЕЙРОСЕТИ (-1 К ТОЧНОСТИ).</strong><br>' + r.explain +
+              '<br><span class="muted">Теперь нажмите правильный вариант, чтобы пройти дальше.</span>';
           }
         }
 
@@ -1017,7 +837,7 @@
         renderSatCam(4, "СЕКТОР 05 // ЧЕРНЫЙ ЯЩИК") +
         '<label>Введите 4-значный код с карточки №05</label>' +
         '<input type="text" id="inpCode5" placeholder="____" maxlength="4" />' +
-        '<div class="error-msg" id="err5">[!] ОШИБКА: Неверный ключ черного ящика</div>' +
+        '<div class="error-msg" id="err5">[!] ОШИБКА: Неверный ключ черного ящика (-1 к точности)</div>' +
         '<button class="btn" id="btnCheck5">Вскрыть логи памяти ▶</button>';
 
       document.getElementById("btnCheck5").onclick = function() {
@@ -1026,6 +846,7 @@
           renderStep(8);
         } else {
           beep(180, 180, "sawtooth");
+          registerMistake("step7");
           document.getElementById("err5").style.display = "block";
         }
       };
@@ -1040,7 +861,7 @@
         '<h2>Реконструкция хронологии сбоя</h2>' +
         '<p class="muted">Логи ядра перемешались. Выстройте события в правильном порядке от 1 до 6 с помощью стрелок, чтобы понять настоящий мотив ИИ:</p>' +
         '<div class="tl-list" id="tlList"></div>' +
-        '<div class="error-msg" id="errTl">[!] ХРОНОЛОГИЯ НАРУШЕНА: Проверьте последовательность причин и следствий</div>' +
+        '<div class="error-msg" id="errTl">[!] ХРОНОЛОГИЯ НАРУШЕНА: Проверьте последовательность (-1 к точности)</div>' +
         '<button class="btn" id="btnCheckTl">Синхронизировать память ▶</button>';
 
       function drawTl() {
@@ -1086,6 +907,7 @@
           renderStep(9);
         } else {
           beep(180, 180, "sawtooth");
+          registerMistake("step8");
           document.getElementById("errTl").style.display = "block";
         }
       };
@@ -1126,6 +948,10 @@
       if (timerInterval) clearInterval(timerInterval);
       setTelemetry(100, 0);
       var rules = gameState.rules || ["Радость", "Дружба", "Праздник"];
+      var rank = "СТАЖЕРЫ КИБЕРБЕЗОПАСНОСТИ";
+      if (gameState.score >= 10) rank = "ЭЛИТА КИБЕРБЕЗОПАСНОСТИ (ВЫСШИЙ РАНГ)";
+      else if (gameState.score >= 7) rank = "ОПЫТНЫЕ АГЕНТЫ СПЕЦОТДЕЛА";
+
       root.innerHTML =
         '<div class="act-label" style="color:var(--hud-lime);">СИСТЕМА ПЕРЕЗАГРУЖЕНА // МИССИЯ ВЫПОЛНЕНА</div>' +
         '<h2 style="color:var(--hud-lime);">Новый год спасен!</h2>' +
@@ -1136,6 +962,10 @@
         '   ╱▲▲▲▲▲╲         ╚═══════════╝\n' +
         '     ║ ║         ИИ ПЕРЕОБУЧЕН!' +
         '</pre>' +
+        '<div style="border:1px solid var(--hud-orange); padding:10px; margin-bottom:12px; font-family:monospace; background:rgba(255,158,0,0.08);">' +
+          'ИТОГОВАЯ ТОЧНОСТЬ: <strong style="color:var(--hud-lime);">' + gameState.score + ' / ' + gameState.maxScore + '</strong><br>' +
+          'РАНГ ОТРЯДА: <strong style="color:var(--hud-orange);">' + rank + '</strong>' +
+        '</div>' +
         '<p>Отличная работа, <strong>' + gameState.team + '</strong>! Нейросеть приняла ваш новый протокол и вернула праздник городу.</p>' +
         '<div style="border:1px solid var(--hud-lime); padding:12px; background:rgba(124,255,1,0.08); font-family:monospace; margin-bottom:12px;">' +
           '<strong>НОВЫЙ КОДЕКС ПРАЗДНИКА:</strong><br><br>' +
@@ -1207,6 +1037,8 @@
         var saved = loadProgress(gid);
         if (saved && saved.step > 0) {
           gameState.timeLeft = saved.timeLeft;
+          gameState.score = typeof saved.score === "number" ? saved.score : 11;
+          gameState.penalties = saved.penalties || {};
           launchGame(saved.step);
         } else {
           launchGame(0);
@@ -1235,6 +1067,8 @@
     document.getElementById("btnTestRun").onclick = function() {
       gameState.team = document.getElementById("inpTeam").value.trim() || "Отряд «Перехват»";
       gameState.gameId = "test_" + Date.now();
+      gameState.score = 11;
+      gameState.penalties = {};
       launchGame(0);
     };
 
