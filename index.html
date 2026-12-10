@@ -271,7 +271,6 @@
       display: none;
     }
 
-    /* Фото-слоты конструктора */
     .photo-slot {
       border: 1px dashed rgba(77, 238, 234, 0.45);
       padding: 12px;
@@ -304,7 +303,6 @@
       display: none;
     }
 
-    /* Спутниковый сканер в игре */
     .sat-cam {
       border: 1px solid var(--hud-cyan);
       background: #010306;
@@ -339,7 +337,6 @@
       font-size: 13px;
     }
 
-    /* Матрица импульсов 5x5 */
     .seq-bar {
       display: flex;
       justify-content: center;
@@ -392,7 +389,6 @@
       color: var(--hud-orange);
     }
 
-    /* Дешифратор сигнала */
     .cipher-screen {
       background: #010306;
       border: 1px solid var(--hud-lime);
@@ -426,7 +422,6 @@
       font-weight: bold;
     }
 
-    /* Тест Тьюринга */
     .turing-card {
       border: 1px solid var(--hud-cyan);
       background: rgba(3, 8, 16, 0.9);
@@ -449,7 +444,6 @@
       text-transform: uppercase;
     }
 
-    /* Хронология */
     .tl-list {
       display: flex;
       flex-direction: column;
@@ -478,7 +472,6 @@
       font-family: var(--font-mono);
     }
 
-    /* Телеметрия ИИ внизу */
     .telemetry-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -513,7 +506,6 @@
 
     .hidden { display: none !important; }
 
-    /* Стили для печати PDF */
     @media print {
       body { background: #fff !important; color: #000 !important; padding: 0; }
       body::after, .hud-wrapper { display: none !important; }
@@ -553,7 +545,6 @@
 <body>
 
 <div class="hud-wrapper">
-  <!-- ШАПКА -->
   <div class="hud-frame">
     <div class="top-bar">
       <div>
@@ -569,7 +560,6 @@
     </div>
   </div>
 
-  <!-- ЭКРАН АВТОРИЗАЦИИ -->
   <div id="authView" class="hud-frame">
     <div class="act-label">SECURITY GATE // КОНТРОЛЬ ДОСТУПА</div>
     <h2>Вход в конструктор миссии</h2>
@@ -580,7 +570,6 @@
     <button class="btn" id="btnAuth">Активировать конструктор ▶</button>
   </div>
 
-  <!-- КОНСТРУКТОР ОРГАНИЗАТОРА -->
   <div id="builderView" class="hud-frame hidden">
     <div class="act-label">MISSION BUILDER // ФОТО-НАСТРОЙКА</div>
     <h2>Настройка тайников на локации</h2>
@@ -599,12 +588,11 @@
       <div class="share-box" id="shareUrlBox"></div>
       <p class="muted" style="margin-top:6px;">✔ Миссия сохранена в облаке! Скопируйте эту ссылку и отправьте на телефоны участников.</p>
     </div>
+    <div class="error-msg" id="cloudErr" style="margin-top:10px; border:1px solid var(--hud-red); padding:10px;"></div>
   </div>
 
-  <!-- ИГРОВОЙ ЭКРАН -->
   <div id="gameView" class="hud-frame hidden"></div>
 
-  <!-- ТЕЛЕМЕТРИЯ ИИ -->
   <div id="telemetryPanel" class="hud-frame hidden">
     <div class="telemetry-grid">
       <div>
@@ -619,7 +607,6 @@
   </div>
 </div>
 
-<!-- ОБЛАСТЬ ПЕЧАТИ PDF -->
 <div id="printArea" class="hidden"></div>
 
 <script src="scenario.js"></script>
@@ -694,23 +681,37 @@
     document.getElementById("timerDisplay").innerText = "T-MINUS " + str;
   }
 
-  function compressImage(file, cb) {
-    var reader = new FileReader();
-    reader.onload = function(e) {
-      var img = new Image();
-      img.onload = function() {
+  function compressImage(file, cb, errCb) {
+    var objUrl = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function() {
+      try {
         var canvas = document.createElement("canvas");
-        var maxW = 720;
-        var scale = img.width > maxW ? maxW / img.width : 1;
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
+        var maxDim = 480;
+        var w = img.width;
+        var h = img.height;
+        if (w > h) {
+          if (w > maxDim) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+        } else {
+          if (h > maxDim) { w = Math.round(w * (maxDim / h)); h = maxDim; }
+        }
+        canvas.width = w;
+        canvas.height = h;
         var ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        cb(canvas.toDataURL("image/jpeg", 0.65));
-      };
-      img.src = e.target.result;
+        ctx.drawImage(img, 0, 0, w, h);
+        var dataUrl = canvas.toDataURL("image/jpeg", 0.5);
+        URL.revokeObjectURL(objUrl);
+        cb(dataUrl);
+      } catch (e) {
+        URL.revokeObjectURL(objUrl);
+        if (errCb) errCb("Ошибка сжатия");
+      }
     };
-    reader.readAsDataURL(file);
+    img.onerror = function() {
+      URL.revokeObjectURL(objUrl);
+      if (errCb) errCb("Неподдерживаемый формат фото (попробуйте сделать скриншот фото)");
+    };
+    img.src = objUrl;
   }
 
   function buildPhotoSlots() {
@@ -735,15 +736,21 @@
       document.getElementById("file_" + idx).onchange = function(ev) {
         var f = ev.target.files[0];
         if (!f) return;
-        document.getElementById("st_" + idx).innerText = "СЖАТИЕ...";
+        var st = document.getElementById("st_" + idx);
+        st.innerText = "ОБРАБОТКА...";
+        st.style.color = "var(--hud-orange)";
         compressImage(f, function(dataUrl) {
           gameState.photos[idx] = dataUrl;
           var pr = document.getElementById("prev_" + idx);
           pr.src = dataUrl;
           pr.style.display = "block";
-          document.getElementById("st_" + idx).innerText = "✔ ГОТОВО";
-          document.getElementById("st_" + idx).style.color = "var(--hud-lime)";
+          var kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+          st.innerText = "✔ ГОТОВО (" + kb + " КБ)";
+          st.style.color = "var(--hud-lime)";
           beep(700, 60);
+        }, function(errText) {
+          st.innerText = "ОШИБКА: " + errText;
+          st.style.color = "var(--hud-red)";
         });
       };
     });
@@ -784,7 +791,6 @@
     window.scrollTo(0, 0);
     var root = document.getElementById("gameView");
 
-    // ШАГ 0: БРИФИНГ
     if (step === 0) {
       setTelemetry(10, 95);
       root.innerHTML =
@@ -804,7 +810,6 @@
       document.getElementById("next0").onclick = function() { beep(600, 80); renderStep(1); };
     }
 
-    // ШАГ 1: ПОИСК ТОЧКИ №1 (АКТ 1)
     else if (step === 1) {
       setTelemetry(20, 88);
       root.innerHTML =
@@ -827,7 +832,6 @@
       };
     }
 
-    // ШАГ 2: МАТРИЦА ИМПУЛЬСОВ 5x5 (АКТ 1)
     else if (step === 2) {
       setTelemetry(32, 76);
       var progress = 0;
@@ -882,7 +886,6 @@
       document.getElementById("btnResetMat").onclick = function() { renderStep(2); };
     }
 
-    // ШАГ 3: ДЕШИФРАТОР ПЕРЕХВАЧЕННОГО СИГНАЛА (НОВЫЙ ЭТАП АКТА 1)
     else if (step === 3) {
       setTelemetry(45, 65);
       var legendHtml = SC.cipher.legend.map(function(item) {
@@ -912,7 +915,6 @@
       };
     }
 
-    // ШАГ 4: ПОИСК 3 ФРАГМЕНТОВ ПАЗЛА (АКТ 2)
     else if (step === 4) {
       setTelemetry(58, 52);
       root.innerHTML =
@@ -938,7 +940,6 @@
       };
     }
 
-    // ШАГ 5: ТЕСТ ТЬЮРИНГА ДЛЯ 12 ЛЕТ (НОВЫЙ ЭТАП АКТА 3)
     else if (step === 5) {
       setTelemetry(68, 42);
       var roundIdx = 0;
@@ -981,7 +982,6 @@
       renderTuring();
     }
 
-    // ШАГ 6: ЖИВОЙ ОФЛАЙН-ЧЕЛЛЕНДЖ (АКТ 3)
     else if (step === 6) {
       setTelemetry(78, 30);
       root.innerHTML =
@@ -1008,7 +1008,6 @@
       };
     }
 
-    // ШАГ 7: ПОИСК ЧЕРНОГО ЯЩИКА №05 (АКТ 4)
     else if (step === 7) {
       setTelemetry(85, 22);
       root.innerHTML =
@@ -1032,7 +1031,6 @@
       };
     }
 
-    // ШАГ 8: РЕКОНСТРУКЦИЯ ХРОНОЛОГИИ (АКТ 4)
     else if (step === 8) {
       setTelemetry(92, 12);
       var shuffled = SC.timeline.slice().sort(function() { return Math.random() - 0.5; });
@@ -1093,7 +1091,6 @@
       };
     }
 
-    // ШАГ 9: ФИНАЛЬНЫЙ ТЕРМИНАЛ ПЕРЕОБУЧЕНИЯ
     else if (step === 9) {
       setTelemetry(96, 5);
       root.innerHTML =
@@ -1125,7 +1122,6 @@
       };
     }
 
-    // ШАГ 10: ПОБЕДА
     else if (step === 10) {
       if (timerInterval) clearInterval(timerInterval);
       setTelemetry(100, 0);
@@ -1244,32 +1240,49 @@
 
     document.getElementById("btnSaveCloud").onclick = function() {
       var btn = this;
-      btn.innerText = "СОХРАНЕНИЕ В ОБЛАКО...";
-      gameState.team = document.getElementById("inpTeam").value.trim() || "Отряд «Перехват»";
-      var newId = Math.floor(1000 + Math.random() * 9000).toString();
+      var errBox = document.getElementById("cloudErr");
+      errBox.style.display = "none";
+
+      var payloadObj = { team: document.getElementById("inpTeam").value.trim() || "Отряд «Перехват»", photos: gameState.photos };
+      var bodyStr = JSON.stringify({ id: Math.floor(100000 + Math.random() * 900000).toString(), payload: payloadObj });
+      var sizeKb = Math.round(bodyStr.length / 1024);
+
+      btn.innerText = "ОТПРАВКА (" + sizeKb + " КБ)...";
+
+      var controller = new AbortController();
+      var timeoutId = setTimeout(function() { controller.abort(); }, 15000);
 
       fetch(SUPABASE_URL + "/rest/v1/quests", {
         method: "POST",
+        signal: controller.signal,
         headers: {
           "apikey": SUPABASE_KEY,
           "Content-Type": "application/json",
           "Prefer": "return=minimal"
         },
-        body: JSON.stringify({
-          id: newId,
-          payload: { team: gameState.team, photos: gameState.photos }
-        })
+        body: bodyStr
       })
       .then(function(res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        var link = window.location.origin + window.location.pathname + "?game=" + newId;
+        clearTimeout(timeoutId);
+        if (!res.ok) {
+          return res.text().then(function(t) { throw new Error("HTTP " + res.status + ": " + t); });
+        }
+        var parsed = JSON.parse(bodyStr);
+        var link = window.location.origin + window.location.pathname + "?game=" + parsed.id;
         document.getElementById("shareUrlBox").innerText = link;
         document.getElementById("cloudResult").classList.remove("hidden");
         btn.innerText = "2. Создать ссылку для смартфонов детей 🔗";
         beep(850, 120);
       })
       .catch(function(err) {
-        btn.innerText = "ОШИБКА СОХРАНЕНИЯ (" + err.message + ")";
+        clearTimeout(timeoutId);
+        btn.innerText = "2. Создать ссылку для смартфонов детей 🔗";
+        errBox.style.display = "block";
+        if (err.name === "AbortError") {
+          errBox.innerText = "[!] ТАЙМАУТ СЕТИ (15 сек): Мобильный оператор блокирует соединение с облаком Supabase или слишком слабый сигнал.";
+        } else {
+          errBox.innerText = "[!] ОШИБКА ЗАГРУЗКИ (" + sizeKb + " КБ): " + err.message;
+        }
         beep(180, 200, "sawtooth");
       });
     };
