@@ -391,6 +391,7 @@
     }
 
     @media print {
+.feedback-box { display: none !important; }
       body { background: #fff !important; color: #000 !important; padding: 0; }
       body::after, .hud-wrapper { display: none !important; }
       #printArea { display: block !important; width: 100%; }
@@ -514,21 +515,24 @@
 
   var timerInterval = null;
 
-  function beep(freq, dur, type) {
-    if (!soundEnabled) return;
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      var osc = audioCtx.createOscillator();
-      var gain = audioCtx.createGain();
-      osc.type = type || "square";
-      osc.frequency.value = freq || 520;
-      gain.gain.value = 0.04;
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      setTimeout(function() { osc.stop(); }, dur || 70);
-    } catch (e) {}
-  }
+function beep(freq, dur, type) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    var now = audioCtx.currentTime;
+    var sec = (dur || 70) / 1000;
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = type || "square";
+    osc.frequency.setValueAtTime(freq || 520, now);
+    gain.gain.setValueAtTime(0.04, now);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + sec);
+  } catch (e) {}
+}
 
   function updateScoreUI() {
     var el = document.getElementById("scoreDisplay");
@@ -752,7 +756,8 @@
           '<div class="p-stamp">[ ПОДТВЕРЖДЕНО ЯДРОМ ИИ ]</div>' +
         '</div>' +
       '</div>';
-
+if (audioCtx && audioCtx.state === "running") audioCtx.suspend();
+window.print();
     window.print();
   }
   function renderStep(step) {
@@ -962,10 +967,9 @@
       root.innerHTML =
         '<div class="act-label">АКТ 3 // ПРОТОКОЛ «ЖИВАЯ КОМАНДА»</div>' +
         '<h2>Блокировка экрана: Проверка в реальности</h2>' +
-        '<p>Нейросеть требует доказательств в физическом мире! Отложите смартфоны и выполните 2 задания под контролем ведущего:</p>' +
+        '<p>Нейросеть требует доказательств в физическом мире! Отложите смартфоны и пройдите проверку под контролем ведущего:</p>' +
         '<div style="border:1px solid var(--hud-orange); padding:12px; margin-bottom:12px; background:rgba(255,158,0,0.06);">' +
-          '<p><strong>1. КИБЕР-КРОКОДИЛ:</strong> Объясните команде 5 слов без слов и звуков (слова выдает ведущий).</p>' +
-          '<p style="margin-bottom:0;"><strong>2. ЖИВАЯ СНЕЖИНКА:</strong> Постройте всей командой симметричную снежинку без единого слова за 60 секунд.</p>' +
+              '<p style="margin-bottom:0;">Подтвердите неалгоритмическое поведение. Пройдите проверку у оператора.</p>' +
         '</div>' +
         '<label>Секретный код подтверждения от ведущего</label>' +
         '<input type="text" id="inpHost" placeholder="Код ведущего..." />' +
@@ -1154,7 +1158,9 @@
           '</div>' +
         '</div>' +
         '<button class="btn cyan" id="btnPrintDiploma">Скачать / Распечатать грамоту (PDF) 🖨️</button>' +
-        '<p style="text-align:center; color:var(--hud-cyan); font-family:monospace; margin-top:12px;">С НАСТУПАЮЩИМ НОВЫМ ГОДОМ!</p>';
+        '<p style="text-align:center; color:var(--hud-cyan); font-family:monospace; margin-top:12px;">С НАСТУПАЮЩИМ НОВЫМ ГОДОМ!</p>'+
+'<div class="feedback-box" style="margin-top:16px; text-align:center"><a class="btn cyan" href="https://forms.gle/dkcW5xVipbGv4fo97" target="_blank" rel="noopener">Оставить отзыв</a></div>';
+
 
       document.getElementById("btnPrintDiploma").onclick = function() {
         beep(700, 80);
@@ -1190,7 +1196,8 @@
         '<p style="font-size:12px;">Разрежьте 5 карточек ниже и спрячьте их в точках по вашим фотографиям. Секретный код ведущего для снятия блокировки в Акте 3: <strong>' + SC.codes.act3_host + '</strong></p>' +
         '<table class="p-table"><tr><th>Карточка</th><th>Код</th><th>Место (ваше фото)</th></tr>' + rowsHtml + '</table>' +
       '</div>' + cardsHtml;
-
+if (audioCtx && audioCtx.state === "running") audioCtx.suspend();
+window.print();
     window.print();
   }
 
