@@ -421,6 +421,20 @@
       .p-diploma-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; padding-top: 12px; border-top: 1px solid #000; font-size: 12px; }
       .p-stamp { border: 2px solid #000; padding: 6px 12px; font-weight: bold; }
     }
+    .drone-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 300px; margin: 12px auto; }
+    .d-cell { aspect-ratio: 1; border: 1px solid rgba(77, 238, 234, 0.35); background: rgba(2, 5, 10, 0.9); display: flex; align-items: center; justify-content: center; position: relative; font-size: 24px; }
+    .d-cell.ahead { border-color: var(--hud-lime); background: rgba(124, 255, 1, 0.12); box-shadow: inset 0 0 10px rgba(124, 255, 1, 0.25); }
+    .d-cell.tree { background: rgba(255, 158, 0, 0.08); border-color: rgba(255, 158, 0, 0.45); }
+    .d-bot { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+    .d-arrow { font-size: 15px; color: var(--hud-lime); font-weight: 900; text-shadow: 0 0 8px rgba(124, 255, 1, 0.8); margin-bottom: 1px; }
+    .d-palette { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+    .d-cmd { background: rgba(4, 10, 20, 0.95); border: 1px solid var(--hud-cyan); color: var(--hud-cyan); padding: 10px 6px; font-family: var(--font-mono); font-size: 12px; font-weight: bold; cursor: pointer; }
+    .d-cmd:active { background: var(--hud-cyan); color: #000; }
+    .d-prog { border: 1px dashed rgba(77, 238, 234, 0.45); padding: 10px; min-height: 54px; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; background: rgba(1, 3, 6, 0.8); }
+    .d-chip { border: 1px solid var(--hud-lime); color: var(--hud-lime); padding: 5px 8px; font-family: var(--font-mono); font-size: 12px; background: rgba(124, 255, 1, 0.08); }
+    .d-chip.active { background: var(--hud-lime); color: #000; font-weight: bold; }
+    .d-chip.crash { border-color: var(--hud-red); background: var(--hud-red); color: #fff; font-weight: bold; }
+    .d-controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 6px; }
   </style>
 </head>
 <body>
@@ -437,7 +451,7 @@
     </div>
     <div class="status-strip">
       <button class="sound-toggle" id="btnSound">АУДИО: ВКЛ</button>
-      <div class="score-pill hidden" id="scoreDisplay">ТОЧНОСТЬ: 11/11</div>
+      <div class="score-pill hidden" id="scoreDisplay">ТОЧНОСТЬ: 13/13</div>
       <div class="timer-pill" id="timerDisplay">T-MINUS 60:00</div>
     </div>
   </div>
@@ -507,8 +521,8 @@
     photos: ["", "", "", "", ""],
     step: 0,
     timeLeft: SC.durationSeconds || 3600,
-    score: 11,
-    maxScore: 11,
+    score: 13,
+    maxScore: 13,
     penalties: {},
     rules: ["Радость", "Дружба", "Праздник"]
   };
@@ -551,11 +565,22 @@ function beep(freq, dur, type) {
     }
   }
 
+    function syncTimerFromClock() {
+    if (gameState.endsAt) {
+      gameState.timeLeft = Math.max(0, Math.round((gameState.endsAt - Date.now()) / 1000));
+      updateTimerUI();
+    }
+  }
+
   function saveProgress() {
     try {
+      if (!gameState.endsAt && typeof gameState.timeLeft === "number") {
+        gameState.endsAt = Date.now() + gameState.timeLeft * 1000;
+      }
       localStorage.setItem("klikvest_save_" + gameState.gameId, JSON.stringify({
         step: gameState.step,
         timeLeft: gameState.timeLeft,
+        endsAt: gameState.endsAt || null,
         score: gameState.score,
         penalties: gameState.penalties,
         rules: gameState.rules
@@ -578,12 +603,12 @@ function beep(freq, dur, type) {
   }
 
   function getRankInfo(score) {
-    if (score >= 9) {
+    if (score >= 11) {
       return {
         title: "ВЫСШИЙ РАНГ ХАКЕРОВ",
         desc: "Безупречная синхронизация и молниеносный взлом протоколов ИИ!"
       };
-    } else if (score >= 6) {
+    } else if (score >= 7) {
       return {
         title: "СРЕДНИЙ РАНГ ХАКЕРОВ",
         desc: "Уверенный перехват управления и успешная нейтрализация сбоя."
@@ -598,17 +623,24 @@ function beep(freq, dur, type) {
 
   function startTimer() {
     if (timerInterval) clearInterval(timerInterval);
-    updateTimerUI();
+    if (!gameState.endsAt) {
+      gameState.endsAt = Date.now() + gameState.timeLeft * 1000;
+    }
+    syncTimerFromClock();
     timerInterval = setInterval(function() {
-      if (gameState.timeLeft > 0) {
-        gameState.timeLeft--;
-        updateTimerUI();
-        if (gameState.timeLeft % 5 === 0) saveProgress();
+      syncTimerFromClock();
+      if (gameState.timeLeft > 0 && gameState.timeLeft % 5 === 0) {
+        saveProgress();
       }
     }, 1000);
   }
 
-  function updateTimerUI() {
+  document.addEventListener("visibilitychange", function() {
+    if (!document.hidden && gameState.endsAt && timerInterval) {
+      syncTimerFromClock();
+    }
+  });
+    function updateTimerUI() {
     var m = Math.floor(gameState.timeLeft / 60);
     var s = gameState.timeLeft % 60;
     var str = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
@@ -758,7 +790,6 @@ function beep(freq, dur, type) {
       '</div>';
 if (audioCtx && audioCtx.state === "running") audioCtx.suspend();
 window.print();
-    window.print();
   }
   function renderStep(step) {
     gameState.step = step;
@@ -769,7 +800,7 @@ window.print();
     if (step === 0) {
       setTelemetry(10, 95);
       root.innerHTML =
-        '<div class="act-label">ВХОДЯЩАЯ ТРАНСЛЯЦИЯ // ПРИОРИТЕТ ВЫСШИЙ</div>' +
+                '<div class="act-label">ВХОДЯЩАЯ ТРАНСЛЯЦИЯ // ПРИОРИТЕТ ВЫСШИЙ</div>' +
         '<h2>Операция «Нулевой час»</h2>' +
         '<pre style="color:var(--hud-red); font-family:monospace; text-align:center; margin:12px 0; font-size:14px;">' +
         '   [ SYSTEM CORE: OVERRIDE ]\n' +
@@ -779,8 +810,15 @@ window.print();
         '        ╚═══════════╝\n' +
         '   СТАТУС: ПРАЗДНИК ОТМЕНЕН' +
         '</pre>' +
-        '<p>Внимание, <strong>' + gameState.team + '</strong>! Главный городской ИИ заблокировал энергосеть, погасил гирлянды и остановил подготовку к Новому году.</p>' +
-        '<p>У вас есть 60 минут, чтобы найти физические модули памяти, пройти все проверки без ошибок и переобучить нейросеть.</p>' +
+        '<p>Внимание, <strong>' + gameState.team + '</strong>! Городской ИИ обрушил всю инфраструктуру: светофоры мигают вразнобой, маршруты доставки сорваны, табло на вокзалах зависли, а праздничная иллюминация погасла по всему городу. Доступ к ядру ИИ закрыл кодами — без ручного сброса город встретит Новый год в темноте и пробках.</p>' +
+        '<p>Ваша задача — найти резервные карточки по снимкам со спутника, пройти проверки в терминале и выяснить, зачем ИИ запустил этот сбой.</p>' +
+        '<div style="border:1px solid var(--hud-cyan); padding:12px; margin-bottom:12px; background:rgba(77,238,234,0.06); font-size:14px;">' +
+          '<div style="color:var(--hud-cyan); font-family:monospace; margin-bottom:6px;">ПРАВИЛА ОПЕРАЦИИ:</div>' +
+          '<p style="margin-bottom:6px;">• <strong>Время:</strong> на всю миссию даётся 60 минут — отсчёт идёт по реальным часам, даже если свернуть браузер или погасить экран.</p>' +
+          '<p style="margin-bottom:6px;">• <strong>Точность (13/13):</strong> за ошибку в задании или неудачный запуск программы снимается 1 балл, но не больше одного раза на этап.</p>' +
+          '<p style="margin-bottom:6px;">• <strong>Поиск и проверки:</strong> карточки ищите по фото в локации; на одном из этапов терминал потребует очную проверку у ведущего.</p>' +
+          '<p style="margin-bottom:0;">• <strong>Финал:</strong> потраченное время и остаток баллов точности определят ранг команды в итоговой грамоте.</p>' +
+        '</div>' +
         '<button class="btn" id="next0">Принять миссию и начать поиск ▶</button>';
       document.getElementById("next0").onclick = function() { beep(600, 80); renderStep(1); };
     }
@@ -910,13 +948,202 @@ window.print();
       document.getElementById("btnCheckPuzzle").onclick = function() {
         if (document.getElementById("inpPuzzle").value.trim() === SC.codes.act2_puzzle) {
           beep(920, 120);
-          renderStep(5);
+          renderStep(4.5);
         } else {
           beep(180, 180, "sawtooth");
           registerMistake("step4");
           document.getElementById("errPuzzle").style.display = "block";
         }
       };
+    }
+    else if (step === 4.5) {
+      setTelemetry(63, 47);
+      var levels = [
+        {
+          key: "drone_1",
+          title: "УРОВЕНЬ 1/2 // РАЗМИНКА НАВИГАЦИИ",
+          hint: "Соберите программу для дрона без препятствий. Стрелка над дроном и зелёная рамка показывают, куда он шагнёт на «ВПЕРЁД».",
+          maxBlocks: 5,
+          goal: [ 2, 1 ],
+          trees: []
+        },
+        {
+          key: "drone_2",
+          title: "УРОВЕНЬ 2/2 // ОБХОД ЁЛОК",
+          hint: "Объезжайте ёлки и уложитесь в 6 блоков — без «ПОВТОР ×2 [ВПЕРЁД]» слотов не хватит.",
+          maxBlocks: 6,
+          goal: [ 3, 0 ],
+          trees: ["1,3", "1,2", "2,1"]
+        }
+      ];
+      var lvlIdx = 0;
+      var prog = [];
+      var running = false;
+      var dirs = [
+        { dx: 0, dy: -1, arrow: "▲" },
+        { dx: 1, dy: 0, arrow: "►" },
+        { dx: 0, dy: 1, arrow: "▼" },
+        { dx: -1, dy: 0, arrow: "◄" }
+      ];
+      var cmdLabels = {
+        fwd: "ВПЕРЁД",
+        fwd2: "ПОВТОР ×2 [ВПЕРЁД]",
+        right: "ПОВОРОТ ↻",
+        left: "ПОВОРОТ ↺"
+      };
+
+      function drawDroneLevel(botX, botY, botDir, activeIdx, crashIdx, statusText, statusColor, doneLevel) {
+        var lvl = levels[lvlIdx];
+        var aheadX = botX + dirs[botDir].dx;
+        var aheadY = botY + dirs[botDir].dy;
+        var gridHtml = "";
+        for (var y = 0; y < 4; y++) {
+          for (var x = 0; x < 4; x++) {
+            var isBot = (x === botX && y === botY);
+            var isGoal = (x === lvl.goal[0] && y === lvl.goal[1]);
+            var isTree = lvl.trees.indexOf(x + "," + y) !== -1;
+            var isAhead = (!isBot && x === aheadX && y === aheadY && aheadX >= 0 && aheadX < 4 && aheadY >= 0 && aheadY < 4);
+            var cls = "d-cell" + (isAhead ? " ahead" : "") + (isTree ? " tree" : "");
+            var inner = "";
+            if (isBot) inner = '<div class="d-bot"><span class="d-arrow">' + dirs[botDir].arrow + '</span><span>🤖</span></div>';
+            else if (isGoal) inner = "🎁";
+            else if (isTree) inner = "🎄";
+            gridHtml += '<div class="' + cls + '">' + inner + '</div>';
+          }
+        }
+
+        var progHtml = prog.length
+          ? prog.map(function(cmd, i) {
+              var c = "d-chip" + (i === crashIdx ? " crash" : (i === activeIdx ? " active" : ""));
+              return '<span class="' + c + '">' + (i + 1) + ". " + cmdLabels[cmd] + '</span>';
+            }).join("")
+          : '<span class="muted">Нажимайте на блоки ниже, чтобы собрать маршрут...</span>';
+
+        root.innerHTML =
+          '<div class="act-label">АКТ 2 // АВТОПИЛОТ ДОСТАВКИ</div>' +
+          '<h2>Перепрошивка курьерского дрона</h2>' +
+          '<p class="muted">' + lvl.hint + '</p>' +
+          '<div style="font-family:monospace; color:var(--hud-lime); font-size:13px;">' + lvl.title + ' (БЛОКОВ: ' + prog.length + '/' + lvl.maxBlocks + ')</div>' +
+          '<div class="drone-grid">' + gridHtml + '</div>' +
+          '<div class="d-prog">' + progHtml + '</div>' +
+          (statusText ? '<div style="font-family:monospace; font-size:13px; margin-bottom:10px; color:' + statusColor + ';">' + statusText + '</div>' : '') +
+          (doneLevel
+            ? '<button class="btn" id="btnDroneNext">' + (lvlIdx === 0 ? "Перейти ко 2-му уровню ▶" : "Завершить перепрошивку ▶") + '</button>'
+            : '<div class="d-palette">' +
+                '<button type="button" class="d-cmd" data-cmd="fwd">ВПЕРЁД</button>' +
+                '<button type="button" class="d-cmd" data-cmd="fwd2">ПОВТОР ×2 [ВПЕРЁД]</button>' +
+                '<button type="button" class="d-cmd" data-cmd="right">ПОВОРОТ ↻</button>' +
+                '<button type="button" class="d-cmd" data-cmd="left">ПОВОРОТ ↺</button>' +
+              '</div>' +
+              '<div class="d-controls">' +
+                '<button type="button" class="btn orange" id="btnDronePop" style="margin-top:0; padding:10px; font-size:12px;">← Убрать последний</button>' +
+                '<button type="button" class="btn cyan" id="btnDroneClear" style="margin-top:0; padding:10px; font-size:12px;">Сбросить</button>' +
+              '</div>' +
+              '<button type="button" class="btn" id="btnDroneRun">Запустить программу ▶</button>');
+
+        if (doneLevel) {
+          document.getElementById("btnDroneNext").onclick = function() {
+            if (lvlIdx === 0) {
+              lvlIdx = 1;
+              prog = [];
+              running = false;
+              drawDroneLevel(0, 3, 0, -1, -1, "", "var(--hud-lime)", false);
+            } else {
+              renderStep(5);
+            }
+          };
+          return;
+        }
+
+        document.querySelectorAll(".d-cmd").forEach(function(b) {
+          b.onclick = function() {
+            if (running) return;
+            if (prog.length >= lvl.maxBlocks) {
+              beep(180, 100, "sawtooth");
+              drawDroneLevel(0, 3, 0, -1, -1, "[!] Достигнут лимит блоков (" + lvl.maxBlocks + ").", "var(--hud-orange)", false);
+              return;
+            }
+            prog.push(b.getAttribute("data-cmd"));
+            beep(560, 45);
+            drawDroneLevel(0, 3, 0, -1, -1, "", "var(--hud-lime)", false);
+          };
+        });
+
+        document.getElementById("btnDronePop").onclick = function() {
+          if (running || !prog.length) return;
+          prog.pop();
+          beep(420, 40);
+          drawDroneLevel(0, 3, 0, -1, -1, "", "var(--hud-lime)", false);
+        };
+
+        document.getElementById("btnDroneClear").onclick = function() {
+          if (running) return;
+          prog = [];
+          beep(360, 50);
+          drawDroneLevel(0, 3, 0, -1, -1, "", "var(--hud-lime)", false);
+        };
+
+        document.getElementById("btnDroneRun").onclick = function() {
+          if (running) return;
+          if (!prog.length) {
+            drawDroneLevel(0, 3, 0, -1, -1, "[!] Добавьте хотя бы один блок.", "var(--hud-orange)", false);
+            return;
+          }
+          running = true;
+          var actions = [];
+          prog.forEach(function(cmd, bi) {
+            if (cmd === "fwd") actions.push({ op: "fwd", bi: bi });
+            else if (cmd === "fwd2") { actions.push({ op: "fwd", bi: bi }); actions.push({ op: "fwd", bi: bi }); }
+            else if (cmd === "right") actions.push({ op: "right", bi: bi });
+            else if (cmd === "left") actions.push({ op: "left", bi: bi });
+          });
+
+          var x = 0, y = 3, d = 0, stepI = 0;
+          function tick() {
+            if (stepI >= actions.length) {
+              running = false;
+              if (x === lvl.goal[0] && y === lvl.goal[1]) {
+                beep(940, 140);
+                drawDroneLevel(x, y, d, -1, -1, "✔ Подарок доставлен!", "var(--hud-lime)", true);
+              } else {
+                beep(180, 180, "sawtooth");
+                registerMistake(lvl.key);
+                drawDroneLevel(x, y, d, -1, prog.length - 1, "[!] Дрон остановился мимо подарка (-1 к точности).", "var(--hud-red)", false);
+              }
+              return;
+            }
+            var act = actions[stepI++];
+            if (act.op === "right") d = (d + 1) % 4;
+            else if (act.op === "left") d = (d + 3) % 4;
+            else if (act.op === "fwd") {
+              var nx = x + dirs[d].dx;
+              var ny = y + dirs[d].dy;
+              if (nx < 0 || nx > 3 || ny < 0 || ny > 3) {
+                running = false;
+                beep(170, 200, "sawtooth");
+                registerMistake(lvl.key);
+                drawDroneLevel(x, y, d, -1, act.bi, "[!] Сбой на блоке #" + (act.bi + 1) + ": выход за границу поля (-1 к точности).", "var(--hud-red)", false);
+                return;
+              }
+              if (lvl.trees.indexOf(nx + "," + ny) !== -1) {
+                running = false;
+                beep(170, 200, "sawtooth");
+                registerMistake(lvl.key);
+                drawDroneLevel(x, y, d, -1, act.bi, "[!] Сбой на блоке #" + (act.bi + 1) + ": дрон упёрся в ёлку (-1 к точности).", "var(--hud-red)", false);
+                return;
+              }
+              x = nx;
+              y = ny;
+            }
+            beep(640, 45);
+            drawDroneLevel(x, y, d, act.bi, -1, "Выполняется блок #" + (act.bi + 1) + "...", "var(--hud-cyan)", false);
+            setTimeout(tick, 380);
+          }
+          tick();
+        };
+      }
+
+      drawDroneLevel(0, 3, 0, -1, -1, "", "var(--hud-lime)", false);
     }
 
     else if (step === 5) {
@@ -1186,7 +1413,7 @@ window.print();
         '<div style="margin-top:8px; font-weight:bold;">' + c.tag + '</div>' +
         '<div class="p-code-box">' + c.code + '</div>' +
         '<div style="font-size:12px;">' + c.note + '</div>' +
-        '<div style="margin-top:8px; font-size:11px; color:#444;">ОТРЯД: ' + teamName + ' // КЛЮЧ ВЕДУЩЕГО ДЛЯ АКТА 3: ' + SC.codes.act3_host + '</div>' +
+        '<div style="margin-top:8px; font-size:11px; color:#444;">ОТРЯД: ' + teamName + ' </div>' +
       '</div>';
     }).join("");
 
@@ -1198,7 +1425,6 @@ window.print();
       '</div>' + cardsHtml;
 if (audioCtx && audioCtx.state === "running") audioCtx.suspend();
 window.print();
-    window.print();
   }
 
   window.addEventListener("DOMContentLoaded", function() {
@@ -1229,8 +1455,9 @@ window.print();
         }
         var saved = loadProgress(gid);
         if (saved && saved.step > 0) {
+      if (saved.endsAt) gameState.endsAt = saved.endsAt;
           gameState.timeLeft = saved.timeLeft;
-          gameState.score = typeof saved.score === "number" ? saved.score : 11;
+          gameState.score = typeof saved.score === "number" ? saved.score : 13;
           gameState.penalties = saved.penalties || {};
           if (saved.rules) gameState.rules = saved.rules;
           launchGame(saved.step);
@@ -1261,9 +1488,11 @@ window.print();
     document.getElementById("btnTestRun").onclick = function() {
       gameState.team = document.getElementById("inpTeam").value.trim() || "Отряд «Перехват»";
       gameState.gameId = "test_" + Date.now();
-      gameState.score = 11;
+      gameState.score = 13;
       gameState.penalties = {};
-      launchGame(0);
+        gameState.endsAt = null;
+  gameState.timeLeft = SC.durationSeconds || 3600;
+launchGame(0);
     };
 
     document.getElementById("btnSaveCloud").onclick = function() {
