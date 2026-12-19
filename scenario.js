@@ -1,4 +1,5 @@
 window.SCENARIO = {
+  schemaVersion: 1,
   durationSeconds: 3600,
   validKeys: ["KLIK2026", "ZERO777", "NY2026", "STAR888", "QUEST01", "QUEST02", "QUEST03"],
   codes: {

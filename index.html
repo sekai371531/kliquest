@@ -435,7 +435,14 @@
     .d-chip.active { background: var(--hud-lime); color: #000; font-weight: bold; }
     .d-chip.crash { border-color: var(--hud-red); background: var(--hud-red); color: #fff; font-weight: bold; }
     .d-controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 6px; }
-  </style>
+     .cctv-box { position: relative; border: 1px solid rgba(77, 238, 234, 0.45); margin: 12px 0; overflow: hidden; background: #000; }
+    .cctv-box img { display: block; width: 100%; max-height: 230px; object-fit: cover; filter: contrast(1.08); }
+    .cctv-hud { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: #fff; text-shadow: 0 1px 4px #000, 0 0 6px #000; pointer-events: none; }
+    .cctv-rec { color: var(--hud-red); font-weight: bold; }
+    .voice-bar { display: flex; align-items: center; gap: 10px; border: 1px solid var(--hud-cyan); background: rgba(77, 238, 234, 0.08); padding: 8px 10px; margin: 10px 0; }
+    .voice-btn { background: var(--hud-cyan); color: #000; border: none; padding: 8px 12px; font-family: var(--font-mono); font-size: 12px; font-weight: bold; cursor: pointer; flex-shrink: 0; }
+    .voice-label { font-family: var(--font-mono); font-size: 11px; color: var(--hud-cyan); line-height: 1.3; }
+ </style>
 </head>
 <body>
 
@@ -570,6 +577,78 @@ function beep(freq, dur, type) {
       gameState.timeLeft = Math.max(0, Math.round((gameState.endsAt - Date.now()) / 1000));
       updateTimerUI();
     }
+  }  
+  var currentVoice = null;
+
+  function stopVoice() {
+    if (currentVoice) {
+      try {
+        currentVoice.pause();
+        currentVoice.currentTime = 0;
+      } catch (e) {}
+      currentVoice = null;
+    }
+  }
+
+  function voiceBlockHtml(file, label) {
+    return (
+      '<div class="voice-bar">' +
+        '<button type="button" class="voice-btn" data-voice="' + file + '">▶ СЛУШАТЬ</button>' +
+        '<div class="voice-label">' + label + '</div>' +
+      '</div>'
+    );
+  }
+
+  function bindVoiceButtons() {
+    document.querySelectorAll(".voice-btn").forEach(function(btn) {
+      btn.onclick = function() {
+        var file = btn.getAttribute("data-voice");
+        if (currentVoice && !currentVoice.paused) {
+          stopVoice();
+          btn.innerText = "▶ СЛУШАТЬ";
+          return;
+        }
+        stopVoice();
+        document.querySelectorAll(".voice-btn").forEach(function(b) { b.innerText = "▶ СЛУШАТЬ"; });
+        currentVoice = new Audio(file);
+        btn.innerText = "■ СТОП";
+        currentVoice.onended = function() {
+          btn.innerText = "▶ СЛУШАТЬ";
+          currentVoice = null;
+        };
+        currentVoice.play().catch(function() {
+          btn.innerText = "▶ СЛУШАТЬ";
+        });
+      };
+    });
+  }
+
+  function cctvHtml(src, camId, caption) {
+    return (
+      '<div class="cctv-box">' +
+        '<img src="' + src + '" alt="' + camId + '">' +
+        '<div class="cctv-hud">' +
+          '<span><span class="cctv-rec">● REC</span> ' + camId + '</span>' +
+          '<span>' + caption + '</span>' +
+        '</div>' +
+      '</div>'
+    );
+  }  
+function preloadPhotos(urls) {
+    if (!urls || !urls.length) return;
+    urls.forEach(function(src) {
+      if (!src) return;
+      var img = new Image();
+      img.src = src;
+    });
+  }
+function escHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   function saveProgress() {
@@ -635,8 +714,10 @@ function beep(freq, dur, type) {
     }, 1000);
   }
 
-  document.addEventListener("visibilitychange", function() {
-    if (!document.hidden && gameState.endsAt && timerInterval) {
+    document.addEventListener("visibilitychange", function() {
+    if (document.hidden) {
+      stopVoice();
+    } else if (gameState.endsAt && timerInterval) {
       syncTimerFromClock();
     }
   });
@@ -747,7 +828,7 @@ function beep(freq, dur, type) {
     document.getElementById("gameView").classList.remove("hidden");
     document.getElementById("telemetryPanel").classList.remove("hidden");
     document.getElementById("scoreDisplay").classList.remove("hidden");
-    document.getElementById("subHeader").innerText = "ОТРЯД: " + gameState.team.toUpperCase();
+    document.getElementById("subHeader").innerText = "ОТРЯД: " + escHtml(gameState.team).toUpperCase();
     updateScoreUI();
     startTimer();
     renderStep(startStep || 0);
@@ -764,7 +845,7 @@ function beep(freq, dur, type) {
           '<div style="font-size:13px;">ЗА УСПЕШНОЕ ВЫПОЛНЕНИЕ ОПЕРАЦИИ «НУЛЕВОЙ ЧАС»</div>' +
         '</div>' +
         '<p style="text-align:center; font-size:14px;">Настоящим сертификатом подтверждается, что команда</p>' +
-        '<div class="p-diploma-team">' + gameState.team.toUpperCase() + '</div>' +
+        '<div class="p-diploma-team">' + escHtml(gameState.team).toUpperCase() + '</div>' +
         '<p style="text-align:center; font-size:13px;">взломала защитный контур городского ИИ, переобучила нейросеть и спасла Новый год!</p>' +
         '<table class="p-diploma-grid">' +
           '<tr>' +
@@ -779,21 +860,31 @@ function beep(freq, dur, type) {
         '</div>' +
         '<div class="p-diploma-rules">' +
           '<strong>ЗАГРУЖЕННЫЙ В ЯДРО КОДЕКС ПРАЗДНИКА:</strong><br><br>' +
-          '1. ' + rules[0] + '<br>' +
-          '2. ' + rules[1] + '<br>' +
-          '3. ' + rules[2] +
+                    '<strong>ЗАГРУЖЕННЫЙ В ЯДРО КОДЕКС ПРАЗДНИКА:</strong><br><br>' +
+          '1. ' + escHtml(rules[0]) + '<br>' +
+          '2. ' + escHtml(rules[1]) + '<br>' +
+          '3. ' + escHtml(rules[2]) +
         '</div>' +
         '<div class="p-diploma-foot">' +
           '<div>ДАТА: ' + today + '<br>ID СЕССИИ: #' + gameState.gameId + '</div>' +
           '<div class="p-stamp">[ ПОДТВЕРЖДЕНО ЯДРОМ ИИ ]</div>' +
         '</div>' +
       '</div>';
+      stopVoice();
+      if (audioCtx && audioCtx.state === "running") audioCtx.suspend();
+      window.print();
 if (audioCtx && audioCtx.state === "running") audioCtx.suspend();
 window.print();
   }
   function renderStep(step) {
+stopVoice();
     gameState.step = step;
     saveProgress();
+    if (step === 0 && gameState.photos) {
+      preloadPhotos(Object.keys(gameState.photos).map(function(k) {
+        return gameState.photos[k];
+      }));
+    }
     window.scrollTo(0, 0);
     var root = document.getElementById("gameView");
 
@@ -810,8 +901,11 @@ window.print();
         '        ╚═══════════╝\n' +
         '   СТАТУС: ПРАЗДНИК ОТМЕНЕН' +
         '</pre>' +
-        '<p>Внимание, <strong>' + gameState.team + '</strong>! Городской ИИ обрушил всю инфраструктуру: светофоры мигают вразнобой, маршруты доставки сорваны, табло на вокзалах зависли, а праздничная иллюминация погасла по всему городу. Доступ к ядру ИИ закрыл кодами — без ручного сброса город встретит Новый год в темноте и пробках.</p>' +
-        '<p>Ваша задача — найти резервные карточки по снимкам со спутника, пройти проверки в терминале и выяснить, зачем ИИ запустил этот сбой.</p>' +
+cctvHtml("cam_crossroad.jpg", "CAM-01 // ПЕРЕКРЁСТОК", "LIVE FEED") +
+voiceBlockHtml("voice_briefing.mp3", "ЭКСТРЕННАЯ ПЕРЕДАЧА // ВХОДЯЩИЙ ЭФИР (35 СЕК)") +
+
+        '<p>Внимание, <strong>' + escHtml(gameState.team) + '</strong>! Неизвестные взломали городской ИИ и обрушили всю инфраструктуру: светофоры мигают вразнобой, маршруты доставки сорваны, табло на вокзалах зависли, а праздничная иллюминация погасла по всему городу. Доступ к ядру заблокирован кодами — без ручного сброса город встретит Новый год в темноте и пробках.</p>' +
+        '<p>Ваша задача — найти резервные карточки по снимкам со спутника, пройти проверки в терминале, вычислить источник взлома и вернуть управление системой.</p>' +
         '<div style="border:1px solid var(--hud-cyan); padding:12px; margin-bottom:12px; background:rgba(77,238,234,0.06); font-size:14px;">' +
           '<div style="color:var(--hud-cyan); font-family:monospace; margin-bottom:6px;">ПРАВИЛА ОПЕРАЦИИ:</div>' +
           '<p style="margin-bottom:6px;">• <strong>Время:</strong> на всю миссию даётся 60 минут — отсчёт идёт по реальным часам, даже если свернуть браузер или погасить экран.</p>' +
@@ -821,6 +915,7 @@ window.print();
         '</div>' +
         '<button class="btn" id="next0">Принять миссию и начать поиск ▶</button>';
       document.getElementById("next0").onclick = function() { beep(600, 80); renderStep(1); };
+bindVoiceButtons();
     }
 
     else if (step === 1) {
@@ -906,11 +1001,11 @@ window.print();
       var legendHtml = SC.cipher.legend.map(function(item) {
         return '<div class="legend-item">' + item.sym + ' = <span>' + item.let + '</span></div>';
       }).join("");
-
-      root.innerHTML =
-        '<div class="act-label">АКТ 1 // РАДИОПЕРЕХВАТ ЧАСТОТЫ</div>' +
-        '<h2>Дешифратор сигнала ядра</h2>' +
-        '<p class="muted">' + SC.cipher.hint + '</p>' +
+          root.innerHTML =
+      '<div class="act-label">АКТ 1 // РАДИОПЕРЕХВАТ ЧАСТОТЫ</div>' +
+      '<h2>Дешифратор сигнала ядра</h2>' +
+      voiceBlockHtml("voice_cipher.mp3", "ПЕРЕХВАТ КАНАЛА ШИФРОВАНИЯ (10 СЕК)") +
+             '<p class="muted">' + SC.cipher.hint + '</p>' +
         '<div class="cipher-screen">' + SC.cipher.encoded + '</div>' +
         '<div class="legend-grid">' + legendHtml + '</div>' +
         '<label>Введите расшифрованное слово-пароль</label>' +
@@ -918,7 +1013,7 @@ window.print();
         '<div class="error-msg" id="errCipher">[!] НЕВЕРНАЯ РАСШИФРОВКА: Проверьте таблицу (-1 к точности)</div>' +
         '<button class="btn" id="btnCheckCipher">Подтвердить пароль частоты ▶</button>';
 
-      document.getElementById("btnCheckCipher").onclick = function() {
+     document.getElementById("btnCheckCipher").onclick = function() {
         var val = document.getElementById("inpCipher").value.trim().toUpperCase();
         if (val === SC.codes.cipher_word) {
           beep(900, 120);
@@ -929,6 +1024,7 @@ window.print();
           document.getElementById("errCipher").style.display = "block";
         }
       };
+      bindVoiceButtons();
     }
 
     else if (step === 4) {
@@ -1023,6 +1119,7 @@ window.print();
           '<div class="act-label">АКТ 2 // АВТОПИЛОТ ДОСТАВКИ</div>' +
           '<h2>Перепрошивка курьерского дрона</h2>' +
           '<p class="muted">' + lvl.hint + '</p>' +
+(lvlIdx === 0 ? cctvHtml("cam_drone.jpg", "CAM-04 // ДОМОФОН", "ОШИБКА ДОСТАВКИ") + voiceBlockHtml("voice_drone.mp3", "ОТЧЁТ ЛОГИСТИКИ // СБОЙ ДРОНА (12 СЕК)") : '') +
           '<div style="font-family:monospace; color:var(--hud-lime); font-size:13px;">' + lvl.title + ' (БЛОКОВ: ' + prog.length + '/' + lvl.maxBlocks + ')</div>' +
           '<div class="drone-grid">' + gridHtml + '</div>' +
           '<div class="d-prog">' + progHtml + '</div>' +
@@ -1040,7 +1137,7 @@ window.print();
                 '<button type="button" class="btn cyan" id="btnDroneClear" style="margin-top:0; padding:10px; font-size:12px;">Сбросить</button>' +
               '</div>' +
               '<button type="button" class="btn" id="btnDroneRun">Запустить программу ▶</button>');
-
+bindVoiceButtons();
         if (doneLevel) {
           document.getElementById("btnDroneNext").onclick = function() {
             if (lvlIdx === 0) {
@@ -1155,12 +1252,13 @@ window.print();
         root.innerHTML =
           '<div class="act-label">АКТ 3 // ФИЛЬТР ЧЕЛОВЕЧНОСТИ</div>' +
           '<h2>Тест Тьюринга: Кто это написал?</h2>' +
+    (roundIdx === 0 ? voiceBlockHtml("voice_turing.mp3", "ГОЛОС ЯДРА ИИ // ПРОВЕРКА (12 СЕК)") : '') +
           '<p class="muted">ИИ пытается притвориться человеком. Обсудите в команде оба текста и нажмите на тот, который написал <strong>ЖИВОЙ ЧЕЛОВЕК</strong> (ошибка снимает балл точности):</p>' +
           '<div style="font-family:monospace; color:var(--hud-lime); margin-bottom:10px;">' + r.topic + '</div>' +
           '<div class="turing-card" id="optA"><div class="turing-tag">ВАРИАНТ А</div><div>' + r.optionA + '</div></div>' +
           '<div class="turing-card" id="optB"><div class="turing-tag">ВАРИАНТ Б</div><div>' + r.optionB + '</div></div>' +
           '<div id="turingFeedback" class="hidden" style="border:1px solid var(--hud-orange); padding:10px; margin-top:10px; font-size:14px;"></div>';
-
+bindVoiceButtons()
         function choose(idx) {
           var fb = document.getElementById("turingFeedback");
           fb.classList.remove("hidden");
@@ -1194,6 +1292,7 @@ window.print();
       root.innerHTML =
         '<div class="act-label">АКТ 3 // ПРОТОКОЛ «ЖИВАЯ КОМАНДА»</div>' +
         '<h2>Блокировка экрана: Проверка в реальности</h2>' +
+    voiceBlockHtml("voice_host.mp3", "ТРЕБОВАНИЕ ЯДРА ИИ // АКТ 3 (10 СЕК)") +
         '<p>Нейросеть требует доказательств в физическом мире! Отложите смартфоны и пройдите проверку под контролем ведущего:</p>' +
         '<div style="border:1px solid var(--hud-orange); padding:12px; margin-bottom:12px; background:rgba(255,158,0,0.06);">' +
               '<p style="margin-bottom:0;">Подтвердите неалгоритмическое поведение. Пройдите проверку у оператора.</p>' +
@@ -1212,6 +1311,7 @@ window.print();
           document.getElementById("errHost").style.display = "block";
         }
       };
+bindVoiceButtons();
     }
 
     else if (step === 7) {
@@ -1351,13 +1451,14 @@ window.print();
         '   ╱▲▲▲▲▲╲         ╚═══════════╝\n' +
         '     ║ ║         ИИ ПЕРЕОБУЧЕН!' +
         '</pre>' +
+        voiceBlockHtml("voice_final.mp3", "ФИНАЛЬНОЕ СООБЩЕНИЕ КООРДИНАТОРА (18 СЕК)") +
         '<div class="diploma-box">' +
           '<div class="diploma-header">' +
             '<div style="font-size:11px; color:var(--hud-cyan); letter-spacing:1.5px;">КЛИКВЕСТ // СЕРТИФИКАТ УЧАСТНИКА</div>' +
             '<div class="diploma-title">ГРАМОТА</div>' +
             '<div style="font-size:12px; color:var(--hud-orange);">ОПЕРАЦИЯ «НУЛЕВОЙ ЧАС» ВЫПОЛНЕНА</div>' +
           '</div>' +
-          '<div class="diploma-team">' + gameState.team.toUpperCase() + '</div>' +
+          '<div class="diploma-team">' + escHtml(gameState.team).toUpperCase() + '</div>' +
           '<div class="diploma-stats">' +
             '<div class="d-stat">' +
               '<span class="d-stat-lbl">ВРЕМЯ МИССИИ</span>' +
@@ -1375,9 +1476,10 @@ window.print();
           '</div>' +
           '<div style="border:1px solid rgba(124,255,1,0.4); padding:10px; background:rgba(0,0,0,0.4); font-size:13px;">' +
             '<strong style="color:var(--hud-lime);">НОВЫЙ КОДЕКС ПРАЗДНИКА:</strong><br>' +
-            '1. ' + rules[0] + '<br>' +
-            '2. ' + rules[1] + '<br>' +
-            '3. ' + rules[2] +
+                       '<strong style="color:var(--hud-lime);">НОВЫЙ КОДЕКС ПРАЗДНИКА:</strong><br>' +
+            '1. ' + escHtml(rules[0]) + '<br>' +
+            '2. ' + escHtml(rules[1]) + '<br>' +
+            '3. ' + escHtml(rules[2]) +
           '</div>' +
           '<div class="diploma-stamp">' +
             '<span>ДАТА: ' + today + '</span>' +
@@ -1387,8 +1489,7 @@ window.print();
         '<button class="btn cyan" id="btnPrintDiploma">Скачать / Распечатать грамоту (PDF) 🖨️</button>' +
         '<p style="text-align:center; color:var(--hud-cyan); font-family:monospace; margin-top:12px;">С НАСТУПАЮЩИМ НОВЫМ ГОДОМ!</p>'+
 '<div class="feedback-box" style="margin-top:16px; text-align:center"><a class="btn cyan" href="https://forms.gle/dkcW5xVipbGv4fo97" target="_blank" rel="noopener">Оставить отзыв</a></div>';
-
-
+      bindVoiceButtons();
       document.getElementById("btnPrintDiploma").onclick = function() {
         beep(700, 80);
         printDiplomaPDF(elapsedStr, rankInfo, rules);
@@ -1413,7 +1514,7 @@ window.print();
         '<div style="margin-top:8px; font-weight:bold;">' + c.tag + '</div>' +
         '<div class="p-code-box">' + c.code + '</div>' +
         '<div style="font-size:12px;">' + c.note + '</div>' +
-        '<div style="margin-top:8px; font-size:11px; color:#444;">ОТРЯД: ' + teamName + ' </div>' +
+        '<div style="margin-top:8px; font-size:11px; color:#444;">ОТРЯД: ' + escHtml(teamName) + ' </div>' +
       '</div>';
     }).join("");
 
@@ -1423,6 +1524,7 @@ window.print();
         '<p style="font-size:12px;">Разрежьте 5 карточек ниже и спрячьте их в точках по вашим фотографиям. Секретный код ведущего для снятия блокировки в Акте 3: <strong>' + SC.codes.act3_host + '</strong></p>' +
         '<table class="p-table"><tr><th>Карточка</th><th>Код</th><th>Место (ваше фото)</th></tr>' + rowsHtml + '</table>' +
       '</div>' + cardsHtml;
+stopVoice();
 if (audioCtx && audioCtx.state === "running") audioCtx.suspend();
 window.print();
   }
@@ -1432,7 +1534,8 @@ window.print();
 
     document.getElementById("btnSound").onclick = function() {
       soundEnabled = !soundEnabled;
-      this.innerText = "АУДИО: " + (soundEnabled ? "ВКЛ" : "ВЫКЛ");
+     this.innerText = "АУДИО: " + (soundEnabled ? "ВКЛ" : "ВЫКЛ");
+      if (!soundEnabled) stopVoice();
       if (soundEnabled) beep(650, 60);
     };
 
